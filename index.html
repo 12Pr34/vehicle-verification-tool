@@ -341,8 +341,8 @@ function vinsInText(text){const T=up(text),out=[];for(const t of T.split(/[^A-Z0
 function resolveText(text){const c=vinsInText(text);for(const v of c)if(S.vehicles.has(v))return {vin:v,inSheet:true};
  for(const v of c)if(S.meta.refs[v])return {vin:v,inSheet:false,ref:S.meta.refs[v]};
  if(c.length)return {vin:c[0],inSheet:false};return null}
-function searchVeh(q){q=up(q);if(!q)return[];const k=q.replace(/[^A-Z0-9]/g,'');const out=[];
- for(const v of S.vehicles.values()){if((k.length>=3&&v.vin.includes(k))||(q.length>=3&&up(v.model+' '+v.colour+' '+v.variant+' '+v.engine+' '+v.customer).includes(q))){out.push(v);if(out.length>=30)break}}
+function searchVeh(q,lim=30){q=up(q);if(!q)return[];const k=q.replace(/[^A-Z0-9]/g,'');const out=[];
+ for(const v of S.vehicles.values()){if((k.length>=3&&v.vin.includes(k))||(q.length>=3&&up(v.model+' '+v.colour+' '+v.variant+' '+v.engine+' '+v.customer).includes(q))){out.push(v);if(out.length>=lim)break}}
  if(k.length>=4)out.sort((a,b)=>(b.vin.endsWith(k)?1:0)-(a.vin.endsWith(k)?1:0));return out}
 
 /* ---------- import ---------- */
@@ -419,7 +419,7 @@ function renderDash(){renderResume();const R=rows(),c=counts(R);const done=c.ver
  const L=allLocs();$('#d-locs').innerHTML=L.length?L.map(l=>{const vs=[...S.vehicles.values()].filter(v=>(v.loc||'(blank)')===l);const d=vs.filter(v=>lastScan(v.vin)).length;const p=vs.length?d/vs.length*100:0;return `<div class="hrow ${l===CL()?'cur':''}"><div class="nm">${esc(l)}</div><div class="tr"><i style="width:${p}%"></i></div><div>${fmt(d)} / ${fmt(vs.length)}</div></div>`}).join(''):'<div class="muted">No data yet.</div>';
  const M=new Map();for(const r of R){if(r.status==='Not in sheet')continue;const k=r.v.model||'(blank)';const o=M.get(k)||{t:0,d:0};o.t++;if(r.s)o.d++;M.set(k,o)}
  $('#d-models').innerHTML=[...M.entries()].sort((a,b)=>b[1].t-a[1].t).map(([k,o])=>`<div class="hrow"><div class="nm">${esc(k)}</div><div class="tr"><i style="width:${o.t?o.d/o.t*100:0}%"></i></div><div>${fmt(o.d)} / ${fmt(o.t)}</div></div>`).join('')||'<div class="muted">No data yet.</div>'}
-function renderStock(){const q=$('#s-search').value;let L=q?searchVeh(q):[...S.vehicles.values()];if(!q&&CL())L=L.filter(inScope);
+function renderStock(){const q=$('#s-search').value;let L=q?searchVeh(q,1e9):[...S.vehicles.values()];if(!q&&CL())L=L.filter(inScope);
  $('#s-count').textContent=S.vehicles.size?`(${fmt(S.vehicles.size)})`:'';
  $('#s-loaded').innerHTML=S.vehicles.size?`<div class="note ok">✅ <b>${fmt(S.vehicles.size)}</b> vehicles from <b>${esc(S.meta.stockFile)}</b>, sheet <b>${esc(S.meta.sheetName)}</b><br>Chassis / VIN column: <b>${esc(S.meta.vinCol)}</b> · Location column: <b>${esc(S.meta.locCol||'none')}</b> · ${allLocs().length} locations${S.meta.dupVins?` · ${S.meta.dupVins} duplicate VIN rows ignored`:''}${Object.keys(S.meta.refs).length?` · ${fmt(Object.keys(S.meta.refs).length)} VINs on other sheets kept for reference`:''}</div>`:'<div class="muted">No stock sheet loaded yet.</div>';
  const lim=L.slice(0,300);
