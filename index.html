@@ -306,7 +306,7 @@ const isVin=t=>VIN_RE.test(t)&&/[A-Z]/.test(t)&&/\d/.test(t);
 // strict: a 17-character token inside a cell, e.g. "ABCDE12345F678901~0926" -> ABCDE12345F678901
 function vinOfCell(v){for(const t of up(v).split(/[^A-Z0-9]+/))if(t.length===17&&isVin(t))return t;return ''}
 function vinsInText(text){const T=up(text),out=[];for(const t of T.split(/[^A-Z0-9]+/))if(t.length===17&&isVin(t)&&!out.includes(t))out.push(t);
- const c=T.replace(/[^A-Z0-9]/g,'');for(let i=0;i+17<=c.length;i++){const w=c.slice(i,i+17);if(isVin(w)&&(S.vehicles.has(w)||S.meta.refs[w])&&!out.includes(w))out.unshift(w)}return out}
+ const c=T.split(/[^A-Z0-9]+/).map(x=>x.length>17?'|':x).join('');for(let i=0;i+17<=c.length;i++){const w=c.slice(i,i+17);if(isVin(w)&&(S.vehicles.has(w)||S.meta.refs[w])&&!out.includes(w))out.unshift(w)}return out}
 // resolve scanned/typed text to a vehicle
 function resolveText(text){const c=vinsInText(text);for(const v of c)if(S.vehicles.has(v))return {vin:v,inSheet:true};
  for(const v of c)if(S.meta.refs[v])return {vin:v,inSheet:false,ref:S.meta.refs[v]};
@@ -516,7 +516,8 @@ function openImg(src,cap){$('#bigImg').src=src;$('#imgCap').textContent=cap||'Ph
 /* ---------- picker (scan & odometer) ---------- */
 function bindPicker(p,onPick){const inp=$('#'+p+'-scan'),sug=$('#'+p+'-sug');
  const done=(vin,ctx)=>{sug.innerHTML='';inp.value='';onPick(vin,ctx)};
- const resolve=(v,ctx={method:'Typed'})=>{v=String(v).trim();if(!v)return;const r=resolveText(v);
+ const tooLong=v=>{const L=up(v).split(/[^A-Z0-9]+/).find(x=>x.length>17);if(!L)return false;beep(false);sug.innerHTML=`<div style="background:#fdecea;cursor:default">⚠ Chassis / VIN has <b>${L.length}</b> characters – it must be <b>exactly 17</b>. Check the number and type it again.</div>`;return true};
+ const resolve=(v,ctx={method:'Typed'})=>{v=String(v).trim();if(!v)return;if(ctx.method==='Typed'&&tooLong(v))return;const r=resolveText(v);
   if(r){beep(r.inSheet);if(!r.inSheet){notInSheet(sug,r.vin,r.ref,ctx,done);return}done(r.vin,ctx);return}
   const m=searchVeh(v);const k=up(v).replace(/[^A-Z0-9]/g,'');
   if(m.length===1&&k.length>=4){beep(true);done(m[0].vin,ctx);return}
@@ -524,7 +525,7 @@ function bindPicker(p,onPick){const inp=$('#'+p+'-scan'),sug=$('#'+p+'-sug');
  const showSug=(v,m,ctx)=>{sug.innerHTML=(m.length?'':`<div style="background:#fff6e0;cursor:default">No vehicle matches "<b>${esc(v)}</b>". Type more digits, or the full 17-character VIN.</div>`)+m.map(x=>`<div data-v="${esc(x.vin)}"><b>${esc(x.vin)}</b> – ${esc(x.model)} <small>${esc(x.variant)} · ${esc(x.colour)} · ${esc(x.loc)}${lastScan(x.vin)?' · ✔ verified':''}</small></div>`).join('');
   sug.querySelectorAll('[data-v]').forEach(d=>d.onclick=()=>done(d.dataset.v,ctx||{method:'Typed'}))};
  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();resolve(inp.value)}});
- inp.addEventListener('input',()=>{const v=inp.value.trim();if(up(v).replace(/[^A-Z0-9]/g,'').length<3){sug.innerHTML='';return}showSug(v,searchVeh(v))});
+ inp.addEventListener('input',()=>{const v=inp.value.trim();if(tooLong(v))return;if(up(v).replace(/[^A-Z0-9]/g,'').length<3){sug.innerHTML='';return}showSug(v,searchVeh(v))});
  $('#'+p+'-cam').onclick=()=>openCam((t,snap)=>liveCount(t,snap),f=>readPhoto(f),true);
  $('#'+p+'-photo').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)readPhoto(f)};
  const readPhoto=async f=>{sug.scrollIntoView({block:'center'});
@@ -607,7 +608,7 @@ async function saveVerification(){if(!cur)return;const vin=cur.vin,dmg=$('#c-dmg
 /* ---------- scan = count ---------- */
 function countedNow(){return S.scans.filter(s=>!CL()||s.site===CL()).length}
 async function delScan(s){await DB.del('scans',s.id);for(const p of [s.chPhoto,...(s.dmgPhotos||[])])if(p)await DB.del('photos',p);S.scans=S.scans.filter(x=>x.id!==s.id)}
-async function countVehicle(vin,ctx={},quiet=false){const prev=lastScan(vin);
+async function countVehicle(vin,ctx={},quiet=false){vin=up(vin);if(vin.length!==17||!isVin(vin)){beep(false);toast('Chassis / VIN must be exactly 17 characters ('+vin.length+' read). Not counted.',true);return {dup:true,rec:null,bad:true}}const prev=lastScan(vin);
  if(prev){beep(false);if(!quiet)toast('Already counted: '+vin,true);showCounted(vin,prev,true);return {dup:true,rec:prev}}
  const v=S.vehicles.get(vin);
  const rec={id:uid(),vin,site:CL()||(v&&v.loc)||'',bay:'',gps:null,sheetLoc:(v||{}).loc||'',method:ctx.method||'Typed',raw:(ctx.raw||'').slice(0,300),ocr:(ctx.ocrText||'').slice(0,400),edited:'',orig:null,extra:!v,ref:ctx.ref||S.meta.refs[vin]||'',dmg:false,parts:[],dmgRem:'',rem:'',chPhoto:'',dmgPhotos:[],by:S.meta.device,device:S.meta.device,ts:new Date().toISOString()};
@@ -616,7 +617,7 @@ async function countVehicle(vin,ctx={},quiet=false){const prev=lastScan(vin);
  showCounted(vin,rec,false);renderScope();renderPending();renderScanList();if(finePointer&&!quiet)$('#c-scan').focus();return {dup:false,rec}}
 function camNote(h,bad){const m=$('#camMsg');m.className=bad?'mt badm':'mt okm';m.innerHTML=h}
 async function liveCount(t,snap){const r=resolveText(t);if(!r){beep(false);camNote('QR read, but there is no chassis / VIN number in it.',true);return}
- const x=await countVehicle(r.vin,{method:'QR live',snap,raw:t,ref:r.ref},true);const v=S.vehicles.get(r.vin);
+ const x=await countVehicle(r.vin,{method:'QR live',snap,raw:t,ref:r.ref},true);if(x.bad){camNote('Chassis / VIN in this QR is not 17 characters. Not counted.',true);return}const v=S.vehicles.get(r.vin);
  camNote(x.dup?`⚠ Already counted: <b>${esc(r.vin)}</b> (not counted again)`:`✔ Counted <b>${esc(r.vin)}</b> ${v?esc(v.model+' · '+v.colour):'– <b>NOT IN STOCK SHEET</b>'}<br>Total counted: <b>${fmt(countedNow())}</b>. Point at the next car.`,x.dup||!v)}
 function showCounted(vin,rec,dup){$('#c-card').innerHTML=`<div class="card veh" style="border-left-color:${dup?'var(--warn)':rec.extra?'var(--vio)':'var(--ok)'}">${vehKV(vin)}
  <div class="note ${dup?'':'ok'}">${dup?`⚠ <b>Already counted</b> on ${when(rec.ts)}${rec.site?' at '+esc(rec.site):''}. Not counted again.`:`✔ <b>Counted</b>. Total ${fmt(countedNow())}${CL()?' at '+esc(CL()):''}.`}</div>
