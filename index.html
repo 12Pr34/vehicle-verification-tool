@@ -97,6 +97,8 @@ details summary{cursor:pointer;color:var(--pri);font-weight:600}
  #print .dm{display:inline-block;width:31%;margin:0 1% 10px 0;vertical-align:top;page-break-inside:avoid;border:1px solid #ccc;padding:5px}
  #print .dm img{width:100%;max-height:200px;object-fit:contain}
 }
+.cnt{text-align:center;background:var(--ok);color:#fff;border-radius:10px;padding:4px 14px;min-width:90px}.cnt b{display:block;font-size:26px;line-height:1.1}.cnt span{font-size:12px}
+#camMsg.okm{background:#e6f6ea;color:#14532d;padding:8px;border-radius:8px;font-size:15px}#camMsg.badm{background:#fdecea;color:#7f1d1d;padding:8px;border-radius:8px;font-size:15px}
 </style>
 </head>
 <body>
@@ -108,7 +110,6 @@ details summary{cursor:pointer;color:var(--pri);font-weight:600}
   <button data-t="dash">Dashboard</button>
   <button data-t="stock">Stock Sheet</button>
   <button data-t="scan">Scan Vehicle</button>
-  <button data-t="odo">Odometer</button>
   <button data-t="report">Report</button>
   <button data-t="settings">Settings</button>
 </nav>
@@ -129,8 +130,6 @@ details summary{cursor:pointer;color:var(--pri);font-weight:600}
     <h2>Quick actions</h2>
     <div class="row">
       <button class="b" data-go="scan">🚗 Scan vehicle</button>
-      <button class="b warn" data-go="odo">⏱ Odometer</button>
-      <button class="b warn" id="d-hand">🤝 Handover</button>
       <button class="b sec" data-go="report">View report</button>
       <button class="b ok" id="d-xlsx">⬇ Export Excel</button>
     </div>
@@ -165,14 +164,14 @@ details summary{cursor:pointer;color:var(--pri);font-weight:600}
 <section id="v-scan">
   <div class="card scope" id="c-scope"></div>
   <div class="card">
-    <h2>Scan vehicle</h2>
+    <div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1 1 auto">Scan vehicle – every scan is counted</h2><div class="cnt" id="c-cnt"></div></div>
     <div class="row">
       <div style="flex:3 1 240px"><input id="c-scan" class="big" placeholder="Scan QR / type VIN or last 4–8 digits, then Enter" autocomplete="off" autocapitalize="characters"></div>
       <button class="b nf" id="c-cam">📷 Scan QR code</button>
       <button class="b sec nf" id="c-find">🔍 Find vehicle</button>
       <label class="b warn nf fileBtn">🖼 Photo of QR / chassis no.<input type="file" id="c-photo" accept="image/*" capture="environment"></label>
     </div>
-    <div class="muted mt">No QR code on the car? Take a <b>photo of the chassis-number plate</b>. The tool reads the number and matches it to the stock sheet.</div>
+    <div class="muted mt">Each scan is <b>counted at once</b>. The live camera keeps scanning car after car, and a car is never counted twice. No QR code? Take a <b>photo of the chassis-number plate</b>. The tool reads the number and matches it to the stock sheet.</div>
     <div class="sug" id="c-sug"></div>
   </div>
   <div id="c-card"></div>
@@ -181,28 +180,8 @@ details summary{cursor:pointer;color:var(--pri);font-weight:600}
     <div id="c-pendw" style="display:none" class="mt"><input id="c-pq" placeholder="Filter pending by VIN / model / colour…"><div class="list" id="c-pend"></div></div>
   </div>
   <div class="card">
-    <h2>Recent verifications</h2>
+    <h2>Recent counts</h2>
     <div class="list" id="c-list"></div>
-  </div>
-</section>
-
-<!-- ODOMETER -->
-<section id="v-odo">
-  <div class="card scope" id="o-scope"></div>
-  <div class="card">
-    <h2>Odometer reading – new car</h2>
-    <div class="row">
-      <div style="flex:3 1 240px"><input id="o-scan" class="big" placeholder="Scan QR / type VIN or last 4–8 digits, then Enter" autocomplete="off" autocapitalize="characters"></div>
-      <button class="b nf" id="o-cam">📷 Scan QR code</button>
-      <button class="b sec nf" id="o-find">🔍 Find vehicle</button>
-      <label class="b warn nf fileBtn">🖼 Photo of QR / chassis no.<input type="file" id="o-photo" accept="image/*" capture="environment"></label>
-    </div>
-    <div class="sug" id="o-sug"></div>
-  </div>
-  <div id="o-card"></div>
-  <div class="card">
-    <h2>Odometer readings <span class="muted" id="o-tot"></span></h2>
-    <div class="list" id="o-list"></div>
   </div>
 </section>
 
@@ -214,7 +193,7 @@ details summary{cursor:pointer;color:var(--pri);font-weight:600}
     <div class="row mt">
       <div><label class="l">Show</label><select id="r-filter">
         <option value="all">All vehicles</option><option value="Verified">Verified (OK)</option><option value="Damaged">Damaged</option>
-        <option value="Pending">Pending / not found yet</option><option value="Not in sheet">Not in stock sheet</option><option value="mis">Location mismatch</option><option value="odo">Odometer recorded</option><option value="hikm">High km</option>
+        <option value="Pending">Pending / not found yet</option><option value="Not in sheet">Not in stock sheet</option><option value="mis">Location mismatch</option>
       </select></div>
       <div style="flex:2 1 200px"><label class="l">Search</label><input id="r-search" placeholder="VIN / model / colour / location"></div>
     </div>
@@ -233,17 +212,13 @@ details summary{cursor:pointer;color:var(--pri);font-weight:600}
     <h2>Session details</h2>
     <div class="row">
       <div><label class="l">Session name</label><input id="m-session"></div>
-      <div><label class="l">Verified by (name)</label><input id="m-counter"></div>
       <div><label class="l">Device name</label><input id="m-device"></div>
     </div>
   </div>
   <div class="card">
     <h2>Rules</h2>
-    <label class="sw"><input type="checkbox" id="m-chph"><div>Chassis no. snapshot required<small>A live QR scan saves a snapshot automatically. A photo scan uses that photo.</small></div></label>
     <label class="sw"><input type="checkbox" id="m-dmgph"><div>Photo required for damage</div></label>
-    <label class="sw"><input type="checkbox" id="m-odoph"><div>Photo required for odometer reading</div></label>
     <label class="sw"><input type="checkbox" id="m-beep"><div>Beep and vibrate on scan</div></label>
-    <div class="row mt"><div style="max-width:260px"><label class="l">High-km alert for a new car (km above)</label><input id="m-hikm" type="number" min="0" step="1"></div></div>
   </div>
   <div class="card">
     <h2>Combine several phones</h2>
@@ -257,7 +232,7 @@ details summary{cursor:pointer;color:var(--pri);font-weight:600}
   <div class="card">
     <h2>Reset</h2>
     <div class="row">
-      <button class="b red" id="b-clearscans">Clear verifications &amp; odometer (keep stock sheet)</button>
+      <button class="b red" id="b-clearscans">Clear all counts (keep stock sheet)</button>
       <button class="b red" id="b-clearall">Delete everything</button>
     </div>
     <p class="muted" id="b-storage"></p>
@@ -287,12 +262,6 @@ details summary{cursor:pointer;color:var(--pri);font-weight:600}
   <input id="find-q" class="big" placeholder="Model, colour, variant, customer, engine or VIN digits…" autocomplete="off">
   <div class="chips mt" id="find-sc"><button type="button" class="chip2 on" data-sc="here">This location</button><button type="button" class="chip2" data-sc="all">All locations</button><button type="button" class="chip2" data-sc="pend">Pending only</button></div>
   <div class="list mt" id="find-res"></div></div></div>
-<div class="modal" id="handModal"><div class="in"><div class="row" style="margin-bottom:8px"><b style="flex:1">🤝 Handover</b><button class="b sec nf" id="handClose">Close</button></div>
-  <div id="hand-sum" class="note"></div>
-  <div class="row"><div><label class="l">Handing over to (next person) *</label><input id="hand-to" class="big"></div></div>
-  <div class="mt"><label class="l">Notes for the next person</label><input id="hand-notes" placeholder="e.g. Row C done, Row D pending, keys of 2 cars missing"></div>
-  <div class="row mt"><button class="b ok" id="hand-ok">✔ Confirm handover</button></div>
-  <div class="mt" id="hand-hist"></div></div></div>
 <div id="qrfile"></div>
 <div id="toast"></div>
 <div id="print"></div>
@@ -406,17 +375,17 @@ const stat=(l,v,col)=>`<div class="stat" style="border-top-color:${col||'var(--p
 /* ---------- render ---------- */
 let curTab='dash';
 function show(t){curTab=t;$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$$('main section').forEach(s=>s.classList.toggle('on',s.id==='v-'+t));
- if(t==='dash')renderDash();if(t==='stock')renderStock();if(t==='scan'){renderScope();renderPending();renderScanList()}if(t==='odo'){renderScope();renderOdoList()}if(t==='report')renderReport();if(t==='settings')renderSettings();window.scrollTo(0,0)}
-function renderHeader(){$('#hdrMeta').innerHTML=`${CL()?`<span class="pill">📍 ${esc(CL())}</span> · `:''}${esc(S.meta.counter||'—')} · ${esc(S.meta.device)}`}
+ if(t==='dash')renderDash();if(t==='stock')renderStock();if(t==='scan'){renderScope();renderPending();renderScanList()}if(t==='report')renderReport();if(t==='settings')renderSettings();window.scrollTo(0,0)}
+function renderHeader(){$('#hdrMeta').innerHTML=`${CL()?`<span class="pill">📍 ${esc(CL())}</span> · `:''}${esc(S.meta.device)}`}
 function renderScope(){const L=allLocs();const R=rows(),c=counts(R);
  const h=!S.vehicles.size?`<div class="row"><div class="muted" style="flex:2 1 200px">No stock sheet loaded on this device yet.</div><button class="b nf" data-go="stock">📂 Load stock sheet</button></div>`:
  `<label class="l">📍 Location being verified</label><select class="big" data-scope="loc"><option value="">All locations (${fmt(S.vehicles.size)})</option>${L.map(l=>`<option ${l===CL()?'selected':''} value="${esc(l)}">${esc(l)} (${fmt([...S.vehicles.values()].filter(v=>(v.loc||'(blank)')===l).length)})</option>`).join('')}</select>
   <div class="muted mt"><b>${fmt(c.ver+c.dmg)}</b> of <b>${fmt(c.total)}</b> vehicles verified${CL()?' at '+esc(CL()):''} · ${fmt(c.dmg)} damaged · ${fmt(c.pend)} pending${c.nis?` · <b style="color:var(--vio)">${c.nis} not in sheet</b>`:''}</div>`;
- ['#c-scope','#o-scope'].forEach(id=>{const el=$(id);el.innerHTML=h;el.querySelectorAll('[data-scope]').forEach(s=>s.onchange=async e=>{S.meta.loc=e.target.value;await saveMeta();renderHeader();renderScope();if(curTab==='scan')renderPending()});el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go))})}
+ ['#c-scope'].forEach(id=>{const el=$(id);el.innerHTML=h;el.querySelectorAll('[data-scope]').forEach(s=>s.onchange=async e=>{S.meta.loc=e.target.value;await saveMeta();renderHeader();renderScope();if(curTab==='scan')renderPending()});el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go))})}
 function renderDash(){renderResume();const R=rows(),c=counts(R);const done=c.ver+c.dmg;const pct=c.total?Math.round(done/c.total*100):0;
  $('#d-title').textContent=S.meta.session;$('#d-sub').textContent=S.vehicles.size?`${S.meta.stockFile} · sheet "${S.meta.sheetName}" · ${fmt(S.vehicles.size)} vehicles · ${CL()?'Location: '+CL():'All locations'}`:'Load the stock sheet to begin.';
  $('#d-bar').style.width=pct+'%';$('#d-prog').textContent=`${fmt(done)} of ${fmt(c.total)} vehicles verified (${pct}%)`;
- $('#d-stats').innerHTML=stat('Vehicles in sheet'+(CL()?' (here)':''),fmt(c.total))+stat('✔ Verified OK',fmt(c.ver),'var(--ok)')+stat('⚠ Damaged',fmt(c.dmg),'var(--bad)')+stat('Pending / not found',fmt(c.pend),'var(--gry)')+stat('Not in stock sheet',fmt(c.nis),'var(--vio)')+stat('Location mismatch',fmt(c.mis),'var(--warn)')+stat('Odometer recorded',fmt(c.odo))+stat(`High km (> ${S.meta.hiKm})`,fmt(c.hikm),'var(--warn)');
+ $('#d-stats').innerHTML=stat('Vehicles in sheet'+(CL()?' (here)':''),fmt(c.total))+stat('✔ Verified OK',fmt(c.ver),'var(--ok)')+stat('⚠ Damaged',fmt(c.dmg),'var(--bad)')+stat('Pending / not found',fmt(c.pend),'var(--gry)')+stat('Not in stock sheet',fmt(c.nis),'var(--vio)')+stat('Location mismatch',fmt(c.mis),'var(--warn)');
  const L=allLocs();$('#d-locs').innerHTML=L.length?L.map(l=>{const vs=[...S.vehicles.values()].filter(v=>(v.loc||'(blank)')===l);const d=vs.filter(v=>lastScan(v.vin)).length;const p=vs.length?d/vs.length*100:0;return `<div class="hrow ${l===CL()?'cur':''}"><div class="nm">${esc(l)}</div><div class="tr"><i style="width:${p}%"></i></div><div>${fmt(d)} / ${fmt(vs.length)}</div></div>`}).join(''):'<div class="muted">No data yet.</div>';
  const M=new Map();for(const r of R){if(r.status==='Not in sheet')continue;const k=r.v.model||'(blank)';const o=M.get(k)||{t:0,d:0};o.t++;if(r.s)o.d++;M.set(k,o)}
  $('#d-models').innerHTML=[...M.entries()].sort((a,b)=>b[1].t-a[1].t).map(([k,o])=>`<div class="hrow"><div class="nm">${esc(k)}</div><div class="tr"><i style="width:${o.t?o.d/o.t*100:0}%"></i></div><div>${fmt(o.d)} / ${fmt(o.t)}</div></div>`).join('')||'<div class="muted">No data yet.</div>'}
@@ -430,40 +399,38 @@ function renderStock(){const q=$('#s-search').value;let L=q?searchVeh(q,1e9):[..
 function thumb(id){return id?`<img data-ph="${id}" alt="">`:''}
 async function fillThumbs(root){for(const im of root.querySelectorAll('img[data-ph]')){if(im.src)continue;const p=await DB.get('photos',im.dataset.ph);if(p){im.src=p.data;im.onclick=e=>{e.stopPropagation();openImg(p.data,im.title||'Photo')}}}}
 function renderScanList(){const L=S.scans.filter(s=>!CL()||s.site===CL()).slice(0,40);
- $('#c-list').innerHTML=L.length?L.map(s=>{const v=S.vehicles.get(s.vin);return `<div class="e" data-v="${esc(s.vin)}">${thumb(s.dmgPhotos&&s.dmgPhotos[0]||s.chPhoto)}<div class="t"><b>${esc(s.vin)}</b> <span class="chip ${s.dmg?'st-dmg':v?'st-ok':'st-nis'}">${s.dmg?'Damaged':v?'OK':'Not in sheet'}</span><br><small>${esc(v?v.model+' · '+v.colour:'')} · ${esc(s.method)} · ${when(s.ts)} · ${esc(s.by||s.device)}</small></div></div>`}).join(''):'<div class="muted">No vehicles verified yet.</div>';
- $('#c-list').querySelectorAll('[data-v]').forEach(e=>e.onclick=()=>openDetails(e.dataset.v));fillThumbs($('#c-list'))}
+ $('#c-list').innerHTML=L.length?L.map(s=>{const v=S.vehicles.get(s.vin);return `<div class="e" data-v="${esc(s.vin)}">${thumb(s.dmgPhotos&&s.dmgPhotos[0]||s.chPhoto)}<div class="t"><b>${esc(s.vin)}</b> <span class="chip ${s.dmg?'st-dmg':v?'st-ok':'st-nis'}">${s.dmg?'Damaged':v?'OK':'Not in sheet'}</span><br><small>${esc(v?v.model+' · '+v.colour:'')} · ${esc(s.method)} · ${when(s.ts)}</small></div></div>`}).join(''):'<div class="muted">No vehicles verified yet.</div>';
+ $('#c-list').querySelectorAll('[data-v]').forEach(e=>e.onclick=()=>openDetails(e.dataset.v));fillThumbs($('#c-list'));const n=countedNow();$('#c-cnt').innerHTML=`<b>${fmt(n)}</b><span>counted${CL()?' here':''}</span>`}
 function renderPending(){const P=[...S.vehicles.values()].filter(v=>inScope(v)&&!lastScan(v.vin));$('#c-pendn').textContent=`(${fmt(P.length)})`;
  if($('#c-pendw').style.display==='none')return;const q=up($('#c-pq').value);const L=(q?P.filter(v=>up(v.vin+' '+v.model+' '+v.colour+' '+v.variant).includes(q)):P).slice(0,200);
- $('#c-pend').innerHTML=L.map(v=>`<div class="e" data-v="${esc(v.vin)}"><div class="t"><b>${esc(v.vin)}</b><br><small>${esc(v.model)} · ${esc(v.variant)} · ${esc(v.colour)} · ${esc(v.loc)}</small></div><div class="q">Verify ›</div></div>`).join('')+(P.length>200&&!q?'<div class="muted">Showing 200. Filter to find others.</div>':'');
- $('#c-pend').querySelectorAll('[data-v]').forEach(e=>e.onclick=()=>pickVehicle(e.dataset.v,{method:'Typed'}))}
-function renderOdoList(){const L=S.odos.filter(o=>!CL()||o.site===CL()).slice(0,60);$('#o-tot').textContent=`(${fmt(S.odos.length)})`;
- $('#o-list').innerHTML=L.length?L.map(o=>{const v=S.vehicles.get(o.vin);const hi=+o.km>+S.meta.hiKm;return `<div class="e" data-v="${esc(o.vin)}">${thumb(o.photo)}<div class="t"><b>${esc(o.vin)}</b><br><small>${esc(v?v.model+' · '+v.colour:'Not in sheet')} · ${when(o.ts)} · ${esc(o.by||o.device)}</small></div><div class="q" style="color:${hi?'var(--bad)':'inherit'}">${fmt(o.km)} km${hi?' ⚠':''}</div></div>`}).join(''):'<div class="muted">No odometer readings yet.</div>';
- $('#o-list').querySelectorAll('[data-v]').forEach(e=>e.onclick=()=>openDetails(e.dataset.v));fillThumbs($('#o-list'))}
+ $('#c-pend').innerHTML=L.map(v=>`<div class="e" data-v="${esc(v.vin)}"><div class="t"><b>${esc(v.vin)}</b><br><small>${esc(v.model)} · ${esc(v.variant)} · ${esc(v.colour)} · ${esc(v.loc)}</small></div><div class="q">Count ›</div></div>`).join('')+(P.length>200&&!q?'<div class="muted">Showing 200. Filter to find others.</div>':'');
+ $('#c-pend').querySelectorAll('[data-v]').forEach(e=>e.onclick=()=>countVehicle(e.dataset.v,{method:'Pending list'}))}
 function filtered(){const f=$('#r-filter').value,q=up($('#r-search').value);let R=rows();
  if(f==='mis')R=R.filter(r=>r.mis);else if(f==='odo')R=R.filter(r=>r.o);else if(f==='hikm')R=R.filter(r=>r.o&&+r.o.km>+S.meta.hiKm);else if(f!=='all')R=R.filter(r=>r.status===f);
  if(q)R=R.filter(r=>up(r.vin+' '+r.v.model+' '+r.v.colour+' '+r.v.variant+' '+r.v.loc+' '+(r.s?r.s.site:'')).includes(q));return R}
 function renderReport(){const R=rows(),c=counts(R);
- $('#r-stats').innerHTML=stat('In sheet',fmt(c.total))+stat('Verified OK',fmt(c.ver),'var(--ok)')+stat('Damaged',fmt(c.dmg),'var(--bad)')+stat('Pending',fmt(c.pend),'var(--gry)')+stat('Not in sheet',fmt(c.nis),'var(--vio)')+stat('Location mismatch',fmt(c.mis),'var(--warn)')+stat('Odometer',fmt(c.odo));
+ $('#r-stats').innerHTML=stat('In sheet',fmt(c.total))+stat('Verified OK',fmt(c.ver),'var(--ok)')+stat('Damaged',fmt(c.dmg),'var(--bad)')+stat('Pending',fmt(c.pend),'var(--gry)')+stat('Not in sheet',fmt(c.nis),'var(--vio)')+stat('Location mismatch',fmt(c.mis),'var(--warn)');
  const F=filtered(),lim=F.slice(0,400);
- $('#r-table').innerHTML=`<tr><th>VIN / Chassis</th><th>Model</th><th>Colour</th><th>Sheet location</th><th>Found at (bay)</th><th>Status</th><th>Damage</th><th class="n">Odometer</th><th>Method</th><th>Time</th></tr>`+
- lim.map(r=>`<tr class="clk" data-v="${esc(r.vin)}"><td><b>${esc(r.vin)}</b>${r.ref?`<br><small class="muted">on sheet: ${esc(r.ref)}</small>`:''}</td><td>${esc(r.v.model)}</td><td>${esc(r.v.colour)}</td><td>${esc(r.v.loc)}</td><td${r.mis?' style="color:var(--warn);font-weight:700"':''}>${esc(r.s?r.s.site:'')}${r.s&&r.s.bay?' · '+esc(r.s.bay):''}${r.mis?' ⚠':''}</td><td><span class="chip ${STC[r.status]}">${r.status}</span></td><td>${r.s&&r.s.dmg?esc((r.s.parts||[]).join(', ')+(r.s.dmgRem?' – '+r.s.dmgRem:'')):''}</td><td class="n">${r.o?fmt(r.o.km)+(+r.o.km>+S.meta.hiKm?' ⚠':''):''}</td><td>${r.s?esc(r.s.method):''}</td><td>${r.s?when(r.s.ts):''}</td></tr>`).join('');
+ $('#r-table').innerHTML=`<tr><th>VIN / Chassis</th><th>Model</th><th>Colour</th><th>Sheet location</th><th>Found at (bay)</th><th>Status</th><th>Damage</th><th>Method</th><th>Time</th></tr>`+
+ lim.map(r=>`<tr class="clk" data-v="${esc(r.vin)}"><td><b>${esc(r.vin)}</b>${r.ref?`<br><small class="muted">on sheet: ${esc(r.ref)}</small>`:''}</td><td>${esc(r.v.model)}</td><td>${esc(r.v.colour)}</td><td>${esc(r.v.loc)}</td><td${r.mis?' style="color:var(--warn);font-weight:700"':''}>${esc(r.s?r.s.site:'')}${r.s&&r.s.bay?' · '+esc(r.s.bay):''}${r.mis?' ⚠':''}</td><td><span class="chip ${STC[r.status]}">${r.status}</span></td><td>${r.s&&r.s.dmg?esc((r.s.parts||[]).join(', ')+(r.s.dmgRem?' – '+r.s.dmgRem:'')):''}</td><td>${r.s?esc(r.s.method):''}</td><td>${r.s?when(r.s.ts):''}</td></tr>`).join('');
  $('#r-table').querySelectorAll('[data-v]').forEach(t=>t.onclick=()=>openDetails(t.dataset.v));
  $('#r-more').textContent=`${fmt(F.length)} rows`+(F.length>400?' (showing 400 – export Excel for all)':'')}
-function renderSettings(){const m=S.meta;$('#m-session').value=m.session;$('#m-counter').value=m.counter;$('#m-device').value=m.device;$('#m-chph').checked=m.chPhotoReq;$('#m-dmgph').checked=m.dmgPhotoReq;$('#m-odoph').checked=m.odoPhotoReq;$('#m-beep').checked=m.beep;$('#m-hikm').value=m.hiKm;
+function renderSettings(){const m=S.meta;$('#m-session').value=m.session;$('#m-device').value=m.device;$('#m-dmgph').checked=m.dmgPhotoReq;$('#m-beep').checked=m.beep;
  if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>$('#b-storage').textContent=`Storage used: ${(e.usage/1048576).toFixed(1)} MB of ${(e.quota/1048576).toFixed(0)} MB available.`)}
 function renderAll(){renderHeader();if(curTab)show(curTab)}
 
 /* ---------- camera / QR ---------- */
 let qr=null,torchOn=false;
 let camTip=null;
-async function openCam(cb,onShot){$('#camModal').classList.add('show');$('#camMsg').textContent='Starting camera…';
+let camLast='',camAt=0;
+async function openCam(cb,onShot,cont){camLast='';$('#camMsg').className='muted mt';$('#camModal').classList.add('show');$('#camMsg').textContent='Starting camera…';
  $('#camShot').onclick=async()=>{const d=grabFrame();if(!d){toast('Camera not ready yet',true);return}await closeCam();const b=await (await fetch(d)).blob();onShot&&onShot(new File([b],'camera.jpg',{type:'image/jpeg'}))};
  try{qr=new Html5Qrcode('reader',{verbose:false,formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE,Html5QrcodeSupportedFormats.DATA_MATRIX,Html5QrcodeSupportedFormats.CODE_128,Html5QrcodeSupportedFormats.CODE_39],experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
-  const cfg={fps:12,qrbox:(w,h)=>{const s=Math.max(120,Math.floor(Math.min(w,h)*0.75));return {width:s,height:s}}};const ok=txt=>{const snap=grabFrame();closeCam();cb(txt,snap)};
+  const cfg={fps:12,qrbox:(w,h)=>{const s=Math.max(120,Math.floor(Math.min(w,h)*0.75));return {width:s,height:s}}};const ok=txt=>{const snap=grabFrame();if(cont){const n=Date.now();if(txt===camLast&&n-camAt<6000)return;camLast=txt;camAt=n;clearTimeout(camTip);cb(txt,snap);return}closeCam();cb(txt,snap)};
   try{await qr.start({facingMode:'environment'},{...cfg,videoConstraints:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:'continuous'}]}},ok,()=>{})}
   catch(e1){try{if(qr.isScanning)await qr.stop()}catch(e){}await qr.start({facingMode:'environment'},cfg,ok,()=>{})}
-  const v=$('#reader video');$('#camMsg').textContent='Hold the QR code inside the box (camera '+(v&&v.videoWidth?v.videoWidth+'×'+v.videoHeight:'')+'). A snapshot is saved automatically.';setupTorch();
-  clearTimeout(camTip);camTip=setTimeout(()=>{if(qr)$('#camMsg').innerHTML='<b>Not reading?</b> Hold the QR closer and steady, use the flashlight, or tap <b>📸 Capture &amp; read</b>. For a chassis plate without QR, fill the frame with the number and tap Capture &amp; read.'},8000)}
+  const v=$('#reader video');$('#camMsg').textContent='Hold the QR code inside the box (camera '+(v&&v.videoWidth?v.videoWidth+'×'+v.videoHeight:'')+'). '+(cont?'Each car is counted the moment its QR is read – just move to the next car. Tap Close when done.':'A snapshot is saved automatically.');setupTorch();
+  clearTimeout(camTip);camTip=setTimeout(()=>{if(qr&&!camLast)$('#camMsg').innerHTML='<b>Not reading?</b> Hold the QR closer and steady, use the flashlight, or tap <b>📸 Capture &amp; read</b>. For a chassis plate without QR, fill the frame with the number and tap Capture &amp; read.'},8000)}
  catch(e){$('#camMsg').innerHTML='Live camera is not available here ('+esc(e&&e.message||e)+').<br>Close this and use <b>Photo of QR / chassis no.</b> instead.'}}
 function grabFrame(){try{const v=$('#reader video');if(!v||!v.videoWidth)return null;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);return c.toDataURL('image/jpeg',.85)}catch(e){return null}}
 function setupTorch(){const b=$('#camTorch');b.style.display='none';torchOn=false;if(!qr)return;let apply=null;
@@ -542,7 +509,7 @@ async function stampPhoto(src,lines){const img=await loadImg(src);const max=1400
  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);
  const fs=Math.max(14,Math.round(w/42)),lh=fs*1.35,bh=lh*lines.length+fs*.7;x.fillStyle='rgba(0,0,0,.62)';x.fillRect(0,h-bh,w,bh);x.fillStyle='#fff';x.font=`600 ${fs}px sans-serif`;
  lines.forEach((l,i)=>x.fillText(l,fs*.5,h-bh+fs*1.15+i*lh,w-fs));return c.toDataURL('image/jpeg',.72)}
-function photoLines(vin,what){const v=S.vehicles.get(vin)||{};return [`${vin}  |  ${v.model||''} ${v.colour?'· '+v.colour:''}`.slice(0,90),`${what}  |  ${CL()||v.loc||''}  |  ${new Date().toLocaleString('en-IN')}  |  ${S.meta.counter||S.meta.device}`]}
+function photoLines(vin,what){const v=S.vehicles.get(vin)||{};return [`${vin}  |  ${v.model||''} ${v.colour?'· '+v.colour:''}`.slice(0,90),`${what}  |  ${CL()||v.loc||''}  |  ${new Date().toLocaleString('en-IN')}  |  ${S.meta.device}`]}
 async function savePhoto(data){const id=uid();await DB.put('photos',{id,data});return id}
 function openImg(src,cap){$('#bigImg').src=src;$('#imgCap').textContent=cap||'Photo';$('#imgModal').classList.add('show')}
 
@@ -558,7 +525,7 @@ function bindPicker(p,onPick){const inp=$('#'+p+'-scan'),sug=$('#'+p+'-sug');
   sug.querySelectorAll('[data-v]').forEach(d=>d.onclick=()=>done(d.dataset.v,ctx||{method:'Typed'}))};
  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();resolve(inp.value)}});
  inp.addEventListener('input',()=>{const v=inp.value.trim();if(up(v).replace(/[^A-Z0-9]/g,'').length<3){sug.innerHTML='';return}showSug(v,searchVeh(v))});
- $('#'+p+'-cam').onclick=()=>openCam((t,snap)=>{inp.value='';resolve(t,{method:'QR live',snap,raw:t})},f=>readPhoto(f));
+ $('#'+p+'-cam').onclick=()=>openCam((t,snap)=>liveCount(t,snap),f=>readPhoto(f),true);
  $('#'+p+'-photo').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)readPhoto(f)};
  const readPhoto=async f=>{sug.scrollIntoView({block:'center'});
   const orig=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
@@ -584,14 +551,14 @@ function vehKV(vin){const v=S.vehicles.get(vin);if(!v)return `<div class="vin">$
  return `<div class="vin">${esc(vin)}</div><div class="kv"><span>Model</span><b>${esc(v.model)}</b>${v.variant?`<span>Variant</span><div>${esc(v.variant)}</div>`:''}${v.colour?`<span>Colour</span><div>${esc(v.colour)}</div>`:''}${v.engine?`<span>Engine no.</span><div>${esc(v.engine)}</div>`:''}${v.key?`<span>Key no.</span><div>${esc(v.key)}</div>`:''}<span>Sheet location</span><b>${esc(v.loc||'—')}</b>${v.year?`<span>Mfg year</span><div>${esc(v.year)}</div>`:''}${v.age?`<span>Stock days</span><div>${esc(v.age)}</div>`:''}${v.customer?`<span>Customer</span><div>${esc(v.customer)}</div>`:''}</div>`+
  (CL()&&v.loc&&v.loc!==CL()?`<div class="note red">⚠ <b>Location mismatch</b>: stock sheet says <b>${esc(v.loc)}</b>, you are verifying at <b>${esc(CL())}</b>.</div>`:'')}
 let cur=null;
-async function pickVehicle(vin,ctx={},edit=null){if(!S.meta.counter){toast('Enter your name in Settings first ("Verified by")',true);show('settings');$('#m-counter').focus();return}
+async function pickVehicle(vin,ctx={},edit=null,dmgOn=false){
  cur={vin,ctx,ch:null,dmg:[],odo:null,edit};const prev=lastScan(vin);
  if(edit){if(edit.chPhoto){const p=await DB.get('photos',edit.chPhoto);if(p)cur.ch=p.data}for(const id of edit.dmgPhotos||[]){const p=await DB.get('photos',id);if(p)cur.dmg.push(p.data)}ctx.method=edit.method}
  if(ctx.snap)cur.ch=await stampPhoto(ctx.snap,photoLines(vin,'CHASSIS / VIN – '+ctx.method));
  $('#c-card').innerHTML=`<div class="card veh">${vehKV(vin)}
-  ${edit?`<div class="note">✏ <b>Editing</b> the verification saved on ${when(edit.ts)} by ${esc(edit.by)}. Change what is needed and save.</div>`:''}${prev&&!edit?`<div class="note">Already verified on <b>${when(prev.ts)}</b> by ${esc(prev.by||prev.device)}${prev.site?' at '+esc(prev.site):''} (${prev.dmg?'damaged':'OK'}). Saving again replaces it.</div>`:''}
+  ${edit?`<div class="note">✔ Counted on ${when(edit.ts)}. Add damage / location details and tap Save.</div>`:''}${prev&&!edit?`<div class="note">Already counted on <b>${when(prev.ts)}</b>${prev.site?' at '+esc(prev.site):''} (${prev.dmg?'damaged':'OK'}). Saving again replaces it.</div>`:''}
   ${ctx.method?`<div class="muted">Identified by: <b>${esc(ctx.method)}</b></div>`:''}
-  <div class="row mt"><label class="b sec nf fileBtn">📷 ${cur.ch?'Retake':'Take'} chassis no. snapshot${S.meta.chPhotoReq?' *':''}<input id="c-chph" type="file" accept="image/*" capture="environment"></label></div>
+  <div class="row mt"><label class="b sec nf fileBtn">📷 ${cur.ch?'Retake':'Take'} chassis no. snapshot (optional)<input id="c-chph" type="file" accept="image/*" capture="environment"></label></div>
   <div class="thumbs" id="c-chth">${cur.ch?`<img src="${cur.ch}" alt="">`:''}</div>
   <div class="mt" style="border:2px solid #cfe0f5;border-radius:10px;padding:10px;background:#f5f9ff"><b>📍 Physical location (where the car is now)</b>
    <div class="row mt"><div><label class="l">Location found at *</label><select id="c-floc" class="big"></select></div><div><label class="l">Bay / row / parking spot</label><input id="c-bay" class="big" placeholder="e.g. Row C-12, Basement B2"></div></div>
@@ -604,12 +571,8 @@ async function pickVehicle(vin,ctx={},edit=null){if(!S.meta.counter){toast('Ente
    <div class="row mt"><label class="b warn nf fileBtn">📷 Add damage photo${S.meta.dmgPhotoReq?' *':''}<input id="c-dmgph" type="file" accept="image/*" capture="environment"></label></div>
    <div class="thumbs" id="c-dmgth"></div>
   </div>
-  <details class="mt" id="c-odow"><summary>⏱ Add odometer reading now (optional)</summary>
-   <div class="row mt"><div><label class="l">Odometer (km)</label><input id="c-km" type="number" inputmode="numeric" min="0"></div><label class="b sec nf fileBtn">📷 Odometer photo<input id="c-odoph" type="file" accept="image/*" capture="environment"></label></div>
-   <div class="thumbs" id="c-odoth"></div>
-  </details>
   <div class="mt"><label class="l">Remarks</label><input id="c-rem" placeholder="optional"></div>
-  <div class="row mt"><button class="b ok" id="c-save">✔ Save verification</button><button class="b sec nf" id="c-cancel">Cancel</button></div></div>`;
+  <div class="row mt"><button class="b ok" id="c-save">✔ Save</button><button class="b sec nf" id="c-cancel">Cancel</button></div></div>`;
  S.meta.draft={vin,ctx:{method:ctx.method,extra:ctx.extra,ref:ctx.ref}};saveMeta();
  const th=(id,arr)=>{$(id).innerHTML=arr.map(d=>`<img src="${d}" alt="">`).join('');$(id).querySelectorAll('img').forEach((im,i)=>im.onclick=()=>openImg(arr[i]))};
  if(cur.ch)th('#c-chth',[cur.ch]);
@@ -622,47 +585,46 @@ async function pickVehicle(vin,ctx={},edit=null){if(!S.meta.counter){toast('Ente
  $('#c-bay').value=edit?(edit.bay||''):'';if(!edit&&S.meta.lastBay)$('#c-bay').placeholder='Last: '+S.meta.lastBay;
  cur.gps=edit?edit.gps||null:null;if(cur.gps)$('#c-gpsv').textContent=cur.gps.lat.toFixed(5)+', '+cur.gps.lng.toFixed(5)+' (±'+cur.gps.acc+' m)';
  $('#c-gps').onclick=()=>{if(!navigator.geolocation){toast('GPS not available on this device',true);return}$('#c-gpsv').textContent='Getting location…';navigator.geolocation.getCurrentPosition(p=>{cur.gps={lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy)};$('#c-gpsv').textContent=cur.gps.lat.toFixed(5)+', '+cur.gps.lng.toFixed(5)+' (±'+cur.gps.acc+' m)'},e=>{$('#c-gpsv').textContent='';toast('Could not get GPS: '+e.message,true)},{enableHighAccuracy:true,timeout:20000,maximumAge:60000})};
- $('#c-dmgchk').onchange=e=>{$('#c-dmgw').style.display=e.target.checked?'':'none'};
+ $('#c-dmgchk').onchange=e=>{$('#c-dmgw').style.display=e.target.checked?'':'none'};if(dmgOn){$('#c-dmgchk').checked=true;$('#c-dmgw').style.display=''}
  $('#c-parts').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>b.classList.toggle('don'));
  $('#c-dmgph').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const parts=$$('#c-parts .don').map(b=>b.dataset.p).join(', ');cur.dmg.push(await stampPhoto(f,photoLines(vin,'DAMAGE: '+(parts||'vehicle'))));th('#c-dmgth',cur.dmg)};
- $('#c-odoph').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;cur.odo=await stampPhoto(f,photoLines(vin,'ODOMETER '+($('#c-km').value||'')+' km'));th('#c-odoth',[cur.odo])};
  $('#c-cancel').onclick=()=>{$('#c-card').innerHTML='';cur=null;S.meta.draft=null;saveMeta()};
  $('#c-save').onclick=saveVerification;
  $('#c-card').scrollIntoView({behavior:'smooth',block:'start'})}
 async function saveVerification(){if(!cur)return;const vin=cur.vin,dmg=$('#c-dmgchk').checked,parts=$$('#c-parts .don').map(b=>b.dataset.p);
- if(S.meta.chPhotoReq&&!cur.ch){toast('Take the chassis no. snapshot first',true);return}
- if(dmg&&!parts.length&&!$('#c-dmgrem').value.trim()){toast('Select the damaged area or write a damage remark',true);return}
+  if(dmg&&!parts.length&&!$('#c-dmgrem').value.trim()){toast('Select the damaged area or write a damage remark',true);return}
  if(dmg&&S.meta.dmgPhotoReq&&!cur.dmg.length){toast('Add at least one damage photo',true);return}
- const km=$('#c-km').value.trim();if(km&&(isNaN(+km)||+km<0)){toast('Enter a valid odometer reading',true);return}
- const floc=$('#c-floc').value;if(!floc||floc==='__new'){toast('Select the physical location where the car is',true);$('#c-floc').focus();return}const bay=$('#c-bay').value.trim();
+  const floc=$('#c-floc').value;if(!floc||floc==='__new'){toast('Select the physical location where the car is',true);$('#c-floc').focus();return}const bay=$('#c-bay').value.trim();
  const old=S.scans.filter(s=>s.vin===vin);
- const rec={id:uid(),vin,site:floc,bay,gps:cur.gps||null,sheetLoc:(S.vehicles.get(vin)||{}).loc||'',method:cur.ctx.method||'Typed',raw:(cur.ctx.raw||'').slice(0,300),ocr:(cur.ctx.ocrText||'').slice(0,400),edited:cur.edit?new Date().toISOString():'',orig:cur.edit?(cur.edit.orig||{ts:cur.edit.ts,by:cur.edit.by,dmg:cur.edit.dmg}):null,extra:!S.vehicles.has(vin),ref:cur.ctx.ref||S.meta.refs[vin]||'',dmg,parts:dmg?parts:[],dmgRem:dmg?$('#c-dmgrem').value.trim():'',rem:$('#c-rem').value.trim(),chPhoto:'',dmgPhotos:[],by:S.meta.counter,device:S.meta.device,ts:new Date().toISOString()};
+ const rec={id:uid(),vin,site:floc,bay,gps:cur.gps||null,sheetLoc:(S.vehicles.get(vin)||{}).loc||'',method:cur.ctx.method||'Typed',raw:(cur.ctx.raw||'').slice(0,300),ocr:(cur.ctx.ocrText||'').slice(0,400),edited:cur.edit?new Date().toISOString():'',orig:cur.edit?(cur.edit.orig||{ts:cur.edit.ts,by:cur.edit.by,dmg:cur.edit.dmg}):null,extra:!S.vehicles.has(vin),ref:cur.ctx.ref||S.meta.refs[vin]||'',dmg,parts:dmg?parts:[],dmgRem:dmg?$('#c-dmgrem').value.trim():'',rem:$('#c-rem').value.trim(),chPhoto:'',dmgPhotos:[],by:S.meta.device,device:S.meta.device,ts:new Date().toISOString()};
  if(cur.ch)rec.chPhoto=await savePhoto(cur.ch);for(const d of (dmg?cur.dmg:[]))rec.dmgPhotos.push(await savePhoto(d));
  for(const o of old){await DB.del('scans',o.id);for(const p of [o.chPhoto,...(o.dmgPhotos||[])])if(p)await DB.del('photos',p)}
  S.scans=S.scans.filter(s=>s.vin!==vin);await DB.put('scans',rec);S.scans.unshift(rec);
- if(km)await addOdo(vin,+km,cur.odo,true);if(bay)S.meta.lastBay=bay;
- beep(true);toast(`✔ ${vin} verified${dmg?' – DAMAGED':''}${km?' · '+fmt(km)+' km':''}`);$('#c-card').innerHTML='';cur=null;S.meta.draft=null;await saveMeta();
+ if(bay)S.meta.lastBay=bay;
+ beep(true);toast(`✔ ${vin} saved${dmg?' – DAMAGED':''}`);$('#c-card').innerHTML='';cur=null;S.meta.draft=null;await saveMeta();
  renderScope();renderPending();renderScanList();renderHeader();if(finePointer)$('#c-scan').focus()}
 
-/* ---------- odometer ---------- */
-let ocur=null;
-async function pickOdo(vin,ctx={}){if(!S.meta.counter){toast('Enter your name in Settings first ("Verified by")',true);show('settings');return}
- ocur={vin,photo:null};const prev=lastOdo(vin);
- $('#o-card').innerHTML=`<div class="card veh" style="border-left-color:var(--warn)">${vehKV(vin)}
-  ${prev?`<div class="note">Last reading: <b>${fmt(prev.km)} km</b> on ${when(prev.ts)} by ${esc(prev.by||prev.device)}. A new reading is added; the latest one is used in the report.</div>`:''}
-  <div class="row"><div><label class="l">Odometer reading (km) *</label><input id="o-km" class="big" type="number" inputmode="numeric" min="0" placeholder="e.g. 12"></div>
-  <label class="b warn nf fileBtn">📷 Odometer snapshot${S.meta.odoPhotoReq?' *':''}<input id="o-ph" type="file" accept="image/*" capture="environment"></label></div>
-  <div class="thumbs" id="o-th"></div><div id="o-warn"></div>
-  <div class="mt"><label class="l">Remarks</label><input id="o-rem" placeholder="optional, e.g. PDI run, test drive"></div>
-  <div class="row mt"><button class="b ok" id="o-save">✔ Save odometer reading</button><button class="b sec nf" id="o-cancel">Cancel</button></div></div>`;
- const km=$('#o-km');km.focus();km.oninput=()=>{$('#o-warn').innerHTML=+km.value>+S.meta.hiKm?`<div class="note red">⚠ More than ${S.meta.hiKm} km on a new car. Add a remark.</div>`:''};
- $('#o-ph').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;ocur.photo=await stampPhoto(f,photoLines(vin,'ODOMETER '+(km.value||'')+' km'));$('#o-th').innerHTML=`<img src="${ocur.photo}" alt="">`;$('#o-th img').onclick=()=>openImg(ocur.photo,'Odometer')};
- $('#o-cancel').onclick=()=>{$('#o-card').innerHTML='';ocur=null};
- $('#o-save').onclick=async()=>{const v=km.value.trim();if(v===''||isNaN(+v)||+v<0){toast('Enter the odometer reading in km',true);km.focus();return}
-  if(S.meta.odoPhotoReq&&!ocur.photo){toast('Take the odometer snapshot',true);return}
-  await addOdo(vin,+v,ocur.photo,false,$('#o-rem').value.trim());beep(true);toast(`✔ Odometer saved: ${vin} – ${fmt(v)} km`);$('#o-card').innerHTML='';ocur=null;renderOdoList();if(finePointer)$('#o-scan').focus()};
- $('#o-card').scrollIntoView({behavior:'smooth',block:'start'})}
-async function addOdo(vin,km,photo,fromScan,rem=''){const o={id:uid(),vin,km,site:CL()||((S.vehicles.get(vin)||{}).loc)||'',photo:photo?await savePhoto(photo):'',rem,fromScan:!!fromScan,by:S.meta.counter,device:S.meta.device,ts:new Date().toISOString()};await DB.put('odos',o);S.odos.unshift(o)}
+/* ---------- scan = count ---------- */
+function countedNow(){return S.scans.filter(s=>!CL()||s.site===CL()).length}
+async function delScan(s){await DB.del('scans',s.id);for(const p of [s.chPhoto,...(s.dmgPhotos||[])])if(p)await DB.del('photos',p);S.scans=S.scans.filter(x=>x.id!==s.id)}
+async function countVehicle(vin,ctx={},quiet=false){const prev=lastScan(vin);
+ if(prev){beep(false);if(!quiet)toast('Already counted: '+vin,true);showCounted(vin,prev,true);return {dup:true,rec:prev}}
+ const v=S.vehicles.get(vin);
+ const rec={id:uid(),vin,site:CL()||(v&&v.loc)||'',bay:'',gps:null,sheetLoc:(v||{}).loc||'',method:ctx.method||'Typed',raw:(ctx.raw||'').slice(0,300),ocr:(ctx.ocrText||'').slice(0,400),edited:'',orig:null,extra:!v,ref:ctx.ref||S.meta.refs[vin]||'',dmg:false,parts:[],dmgRem:'',rem:'',chPhoto:'',dmgPhotos:[],by:S.meta.device,device:S.meta.device,ts:new Date().toISOString()};
+ if(ctx.snap){try{rec.chPhoto=await savePhoto(await stampPhoto(ctx.snap,photoLines(vin,'CHASSIS / VIN – '+rec.method)))}catch(e){}}
+ await DB.put('scans',rec);S.scans.unshift(rec);beep(!!v);if(!quiet)toast(`✔ Counted ${vin}${v?'':' – NOT IN STOCK SHEET'}`,!v);
+ showCounted(vin,rec,false);renderScope();renderPending();renderScanList();if(finePointer&&!quiet)$('#c-scan').focus();return {dup:false,rec}}
+function camNote(h,bad){const m=$('#camMsg');m.className=bad?'mt badm':'mt okm';m.innerHTML=h}
+async function liveCount(t,snap){const r=resolveText(t);if(!r){beep(false);camNote('QR read, but there is no chassis / VIN number in it.',true);return}
+ const x=await countVehicle(r.vin,{method:'QR live',snap,raw:t,ref:r.ref},true);const v=S.vehicles.get(r.vin);
+ camNote(x.dup?`⚠ Already counted: <b>${esc(r.vin)}</b> (not counted again)`:`✔ Counted <b>${esc(r.vin)}</b> ${v?esc(v.model+' · '+v.colour):'– <b>NOT IN STOCK SHEET</b>'}<br>Total counted: <b>${fmt(countedNow())}</b>. Point at the next car.`,x.dup||!v)}
+function showCounted(vin,rec,dup){$('#c-card').innerHTML=`<div class="card veh" style="border-left-color:${dup?'var(--warn)':rec.extra?'var(--vio)':'var(--ok)'}">${vehKV(vin)}
+ <div class="note ${dup?'':'ok'}">${dup?`⚠ <b>Already counted</b> on ${when(rec.ts)}${rec.site?' at '+esc(rec.site):''}. Not counted again.`:`✔ <b>Counted</b>. Total ${fmt(countedNow())}${CL()?' at '+esc(CL()):''}.`}</div>
+ <div class="row mt"><button class="b warn nf" id="k-dmg">⚠ Mark damage</button><button class="b sec nf" id="k-ed">✏ Edit / location</button>${dup?'':'<button class="b red nf" id="k-undo">↩ Undo count</button>'}</div></div>`;
+ const c={method:rec.method,raw:rec.raw,ocrText:rec.ocr};
+ $('#k-dmg').onclick=()=>pickVehicle(vin,c,rec,true);$('#k-ed').onclick=()=>pickVehicle(vin,c,rec);
+ const u=$('#k-undo');if(u)u.onclick=async()=>{await delScan(rec);$('#c-card').innerHTML='';renderScope();renderPending();renderScanList();toast('Count removed: '+vin)}}
+
 
 /* ---------- details modal ---------- */
 async function openDetails(vin){const v=S.vehicles.get(vin);const sc=S.scans.filter(s=>s.vin===vin);const od=S.odos.filter(o=>o.vin===vin);
@@ -670,29 +632,24 @@ async function openDetails(vin){const v=S.vehicles.get(vin);const sc=S.scans.fil
  h+=sc.length?sc.map(s=>`<div class="note ${s.dmg?'red':'ok'}"><b>${s.dmg?'⚠ DAMAGED':'✔ Verified OK'}</b> · ${when(s.ts)} · ${esc(s.by||s.device)} · found at <b>${esc(s.site||'—')}${s.bay?' / '+esc(s.bay):''}</b>${s.gps?' · 📡 '+s.gps.lat.toFixed(5)+','+s.gps.lng.toFixed(5):''} · ${esc(s.method)}${s.dmg?`<br>Damage: ${esc(s.parts.join(', '))}${s.dmgRem?' – '+esc(s.dmgRem):''}`:''}${s.rem?`<br>Remarks: ${esc(s.rem)}`:''}
   <div class="thumbs">${s.chPhoto?`<img data-ph="${s.chPhoto}" title="Chassis snapshot" alt="">`:''}${(s.dmgPhotos||[]).map(p=>`<img data-ph="${p}" title="Damage photo" alt="">`).join('')}</div>
   ${s.edited?`<div class="muted">✏ Edited ${when(s.edited)} (first saved ${when(s.orig.ts)} by ${esc(s.orig.by)}, ${s.orig.dmg?'damaged':'OK'})</div>`:''}<div class="row mt"><button class="b sm nf" data-ed="${s.id}">✏ Edit</button><button class="b red sm nf" data-del="${s.id}">Delete this verification</button></div></div>`).join(''):'<div class="note">Not verified yet.</div>';
- h+=od.length?`<h3 style="font-size:15px">Odometer</h3>`+od.map(o=>`<div class="e" style="display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)">${o.photo?`<img data-ph="${o.photo}" title="Odometer" style="width:70px;height:70px;object-fit:cover;border-radius:6px" alt="">`:''}<div style="flex:1"><b>${fmt(o.km)} km</b>${+o.km>+S.meta.hiKm?' ⚠':''}<br><small class="muted">${when(o.ts)} · ${esc(o.by||o.device)}${o.rem?' · '+esc(o.rem):''}</small></div><button class="b red sm nf" data-delo="${o.id}">Delete</button></div>`).join(''):'';
  if(v)h+=`<details class="mt"><summary>All stock sheet details (row ${v.row})</summary><div class="kv">${v.det.map(([k,x])=>`<span>${esc(k)}</span><div>${esc(x)}</div>`).join('')}</div></details>`;
- h+=`<div class="row mt"><button class="b nf" id="det-ver">🚗 Verify now</button><button class="b warn nf" id="det-odo">⏱ Odometer</button></div>`;
+ h+=`<div class="row mt"><button class="b nf" id="det-ver">✔ Count now</button></div>`;
  $('#detBody').innerHTML=h;$('#detModal').classList.add('show');fillThumbs($('#detBody'));
- $('#det-ver').onclick=()=>{$('#detModal').classList.remove('show');show('scan');pickVehicle(vin,{method:'Typed',extra:!v})};
- $('#det-odo').onclick=()=>{$('#detModal').classList.remove('show');show('odo');pickOdo(vin)};
+ $('#det-ver').onclick=()=>{$('#detModal').classList.remove('show');show('scan');countVehicle(vin,{method:'Details'})};
  $('#detBody').querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const s=S.scans.find(x=>x.id===b.dataset.ed);$('#detModal').classList.remove('show');show('scan');pickVehicle(vin,{method:s.method,raw:s.raw,ocrText:s.ocr},s)});
- $('#detBody').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this verification?'))return;const s=S.scans.find(x=>x.id===b.dataset.del);await DB.del('scans',s.id);for(const p of [s.chPhoto,...(s.dmgPhotos||[])])if(p)await DB.del('photos',p);S.scans=S.scans.filter(x=>x.id!==s.id);openDetails(vin);renderAll()});
- $('#detBody').querySelectorAll('[data-delo]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this odometer reading?'))return;const o=S.odos.find(x=>x.id===b.dataset.delo);await DB.del('odos',o.id);if(o.photo)await DB.del('photos',o.photo);S.odos=S.odos.filter(x=>x.id!==o.id);openDetails(vin);renderAll()})}
+ $('#detBody').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this verification?'))return;const s=S.scans.find(x=>x.id===b.dataset.del);await DB.del('scans',s.id);for(const p of [s.chPhoto,...(s.dmgPhotos||[])])if(p)await DB.del('photos',p);S.scans=S.scans.filter(x=>x.id!==s.id);openDetails(vin);renderAll()});}
 
 /* ---------- exports ---------- */
 function exportXlsx(){if(!S.vehicles.size&&!S.scans.length){toast('Nothing to export yet',true);return}const R=rows(),c=counts(R);const wb=XLSX.utils.book_new();
  const add=(n,d)=>{const ws=XLSX.utils.json_to_sheet(d.length?d:[{Info:'None'}]);ws['!cols']=Object.keys(d[0]||{Info:1}).map(k=>({wch:Math.min(40,Math.max(10,k.length+2))}));XLSX.utils.book_append_sheet(wb,ws,n)};
- add('Summary',[{Item:'Session',Value:S.meta.session},{Item:'Stock file',Value:S.meta.stockFile+' / '+S.meta.sheetName},{Item:'Location',Value:CL()||'All locations'},{Item:'Vehicles in sheet (scope)',Value:c.total},{Item:'Verified OK',Value:c.ver},{Item:'Damaged',Value:c.dmg},{Item:'Pending / not found',Value:c.pend},{Item:'Not in stock sheet',Value:c.nis},{Item:'Location mismatch',Value:c.mis},{Item:'Odometer recorded',Value:c.odo},{Item:`High km (> ${S.meta.hiKm})`,Value:c.hikm},{Item:'Exported',Value:new Date().toLocaleString('en-IN')},{Item:'Device',Value:S.meta.device}]);
- const line=r=>({'VIN / Chassis':r.vin,Model:r.v.model||'',Variant:r.v.variant||'',Colour:r.v.colour||'','Engine No':r.v.engine||'','Key No':r.v.key||'','Sheet Location':r.v.loc||'',Status:r.status,'Physical Location Found':r.s?r.s.site:'','Bay / Spot':r.s?r.s.bay||'':'','GPS':r.s&&r.s.gps?r.s.gps.lat.toFixed(6)+','+r.s.gps.lng.toFixed(6):'','Location Mismatch':r.mis?'YES':'','Damaged Parts':r.s&&r.s.dmg?r.s.parts.join(', '):'','Damage Remarks':r.s&&r.s.dmg?r.s.dmgRem:'','Odometer km':r.o?r.o.km:'','Identified By':r.s?r.s.method:'','Verified By':r.s?r.s.by:'','Date & Time':r.s?new Date(r.s.ts).toLocaleString('en-IN'):'',Remarks:r.s?r.s.rem:'','Chassis Photo':r.s&&r.s.chPhoto?'Yes':'','Damage Photos':r.s?(r.s.dmgPhotos||[]).length:'','Found On Sheet':r.ref||''});
+ add('Summary',[{Item:'Session',Value:S.meta.session},{Item:'Stock file',Value:S.meta.stockFile+' / '+S.meta.sheetName},{Item:'Location',Value:CL()||'All locations'},{Item:'Vehicles in sheet (scope)',Value:c.total},{Item:'Verified OK',Value:c.ver},{Item:'Damaged',Value:c.dmg},{Item:'Pending / not found',Value:c.pend},{Item:'Not in stock sheet',Value:c.nis},{Item:'Location mismatch',Value:c.mis},{Item:'Exported',Value:new Date().toLocaleString('en-IN')},{Item:'Device',Value:S.meta.device}]);
+ const line=r=>({'VIN / Chassis':r.vin,Model:r.v.model||'',Variant:r.v.variant||'',Colour:r.v.colour||'','Engine No':r.v.engine||'','Key No':r.v.key||'','Sheet Location':r.v.loc||'',Status:r.status,'Physical Location Found':r.s?r.s.site:'','Bay / Spot':r.s?r.s.bay||'':'','GPS':r.s&&r.s.gps?r.s.gps.lat.toFixed(6)+','+r.s.gps.lng.toFixed(6):'','Location Mismatch':r.mis?'YES':'','Damaged Parts':r.s&&r.s.dmg?r.s.parts.join(', '):'','Damage Remarks':r.s&&r.s.dmg?r.s.dmgRem:'','Identified By':r.s?r.s.method:'','Device':r.s?r.s.device:'','Date & Time':r.s?new Date(r.s.ts).toLocaleString('en-IN'):'',Remarks:r.s?r.s.rem:'','Chassis Photo':r.s&&r.s.chPhoto?'Yes':'','Damage Photos':r.s?(r.s.dmgPhotos||[]).length:'','Found On Sheet':r.ref||''});
  add('All Vehicles',R.map(line));add('Pending',R.filter(r=>r.status==='Pending').map(line));add('Damaged',R.filter(r=>r.status==='Damaged').map(line));add('Not In Sheet',R.filter(r=>r.status==='Not in sheet').map(line));add('Location Mismatch',R.filter(r=>r.mis).map(line));
- add('Odometer',S.odos.filter(o=>!CL()||o.site===CL()).map(o=>{const v=S.vehicles.get(o.vin)||{};return {'VIN / Chassis':o.vin,Model:v.model||'',Colour:v.colour||'','Odometer km':o.km,'High km':+o.km>+S.meta.hiKm?'YES':'',Location:o.site,Remarks:o.rem,'Recorded By':o.by,'Date & Time':new Date(o.ts).toLocaleString('en-IN'),Photo:o.photo?'Yes':''}}));
- add('Scan Log',S.scans.map(s=>({'VIN / Chassis':s.vin,Location:s.site,Bay:s.bay||'',Status:s.dmg?'Damaged':'OK','In Sheet':s.extra?'NO':'YES',Method:s.method,'QR / OCR text':(s.raw||s.ocr||'').slice(0,200),By:s.by,Device:s.device,'Date & Time':new Date(s.ts).toLocaleString('en-IN')})));
- add('Handovers',(S.meta.handovers||[]).map(h=>({'Date & Time':new Date(h.ts).toLocaleString('en-IN'),From:h.from,To:h.to,Location:h.loc||'All',Verified:h.verified,'Odometer readings':h.odo,Notes:h.notes,Device:h.device})));
+ add('Scan Log',S.scans.map(s=>({'VIN / Chassis':s.vin,Location:s.site,Bay:s.bay||'',Status:s.dmg?'Damaged':'OK','In Sheet':s.extra?'NO':'YES',Method:s.method,'QR / OCR text':(s.raw||s.ocr||'').slice(0,200),Device:s.device,'Date & Time':new Date(s.ts).toLocaleString('en-IN')})));
  XLSX.writeFile(wb,fname('xlsx'));toast('Excel exported')}
 async function printReport(){toast('Preparing report…');const R=rows(),c=counts(R);const ex=R.filter(r=>r.status!=='Verified'||r.mis);
- let h=`<h2>${esc(S.meta.session)} – Vehicle Physical Verification</h2><p>${esc(CL()||'All locations')} · ${new Date().toLocaleString('en-IN')} · ${esc(S.meta.counter)}</p><p>In sheet: <b>${c.total}</b> · Verified OK: <b>${c.ver}</b> · Damaged: <b>${c.dmg}</b> · Pending: <b>${c.pend}</b> · Not in sheet: <b>${c.nis}</b> · Location mismatch: <b>${c.mis}</b></p>`;
- h+=`<h3>Exceptions</h3><table><tr><th>VIN</th><th>Model</th><th>Colour</th><th>Sheet loc</th><th>Found at (bay)</th><th>Status</th><th>Damage</th><th>Odo</th></tr>${ex.map(r=>`<tr><td>${esc(r.vin)}</td><td>${esc(r.v.model)}</td><td>${esc(r.v.colour)}</td><td>${esc(r.v.loc)}</td><td>${esc(r.s?r.s.site:'')}</td><td>${r.status}${r.mis?' / mismatch':''}</td><td>${r.s&&r.s.dmg?esc(r.s.parts.join(', ')+' '+r.s.dmgRem):''}</td><td>${r.o?r.o.km:''}</td></tr>`).join('')}</table><h3>Damage photos</h3>`;
+ let h=`<h2>${esc(S.meta.session)} – Vehicle Physical Verification</h2><p>${esc(CL()||'All locations')} · ${new Date().toLocaleString('en-IN')}</p><p>In sheet: <b>${c.total}</b> · Verified OK: <b>${c.ver}</b> · Damaged: <b>${c.dmg}</b> · Pending: <b>${c.pend}</b> · Not in sheet: <b>${c.nis}</b> · Location mismatch: <b>${c.mis}</b></p>`;
+ h+=`<h3>Exceptions</h3><table><tr><th>VIN</th><th>Model</th><th>Colour</th><th>Sheet loc</th><th>Found at (bay)</th><th>Status</th><th>Damage</th></tr>${ex.map(r=>`<tr><td>${esc(r.vin)}</td><td>${esc(r.v.model)}</td><td>${esc(r.v.colour)}</td><td>${esc(r.v.loc)}</td><td>${esc(r.s?r.s.site:'')}</td><td>${r.status}${r.mis?' / mismatch':''}</td><td>${r.s&&r.s.dmg?esc(r.s.parts.join(', ')+' '+r.s.dmgRem):''}</td></tr>`).join('')}</table><h3>Damage photos</h3>`;
  for(const r of R.filter(r=>r.status==='Damaged'))for(const p of r.s.dmgPhotos||[]){const ph=await DB.get('photos',p);if(ph)h+=`<div class="dm"><img src="${ph.data}"><br>${esc(r.vin)} – ${esc(r.s.parts.join(', '))}</div>`}
  $('#print').innerHTML=h;setTimeout(()=>window.print(),300)}
 async function exportBackup(){const d={app:'vehicle-pv',ver:1,exported:new Date().toISOString(),meta:S.meta,vehicles:[...S.vehicles.values()],scans:S.scans,odos:S.odos,photos:await DB.all('photos')};download(new Blob([JSON.stringify(d)],{type:'application/json'}),fname('json'));toast('Backup exported')}
@@ -712,39 +669,30 @@ function renderFind(){const q=up($('#find-q').value).trim();const words=q.split(
  if(findScope!=='all'&&CL())L=L.filter(inScope);if(findScope==='pend')L=L.filter(v=>!lastScan(v.vin));
  if(words.length)L=L.filter(v=>{const h=up([v.vin,v.model,v.variant,v.colour,v.engine,v.customer,v.key,v.loc].join(' '));return words.every(w=>h.includes(w))});
  const n=L.length;L=L.slice(0,100);const mk=s=>{let h=esc(s);for(const w of words)h=h.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),m=>`<mark>${m}</mark>`);return h};
- $('#find-res').innerHTML=(words.length||n<=100?'':`<div class="muted">Type to search ${fmt(n)} vehicles.</div>`)+L.map(v=>`<div class="e"><div class="t"><b>${mk(v.vin)}</b> ${lastScan(v.vin)?'<span class="chip st-ok">verified</span>':''}<br><small>${mk(v.model)} · ${mk(v.variant)} · ${mk(v.colour)} · ${mk(v.loc)}${v.customer?' · '+mk(v.customer):''}</small></div><button class="b sm nf" data-pick="${esc(v.vin)}">${findTarget==='o'?'⏱ Odometer':'✔ Verify'}</button></div>`).join('')+(n>100?`<div class="muted">Showing 100 of ${fmt(n)}. Add more words.</div>`:'')+(words.length&&!n?'<div class="muted">No vehicle found.</div>':'');
- $('#find-res').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{$('#findModal').classList.remove('show');const v=b.dataset.pick;if(findTarget==='o')pickOdo(v,{method:'Find'});else pickVehicle(v,{method:'Find'})})}
-/* ---------- handover ---------- */
-function openHandover(){const since=S.meta.shiftStart||'';const mine=S.scans.filter(s=>s.by===S.meta.counter&&(!since||s.ts>=since));const od=S.odos.filter(o=>o.by===S.meta.counter&&(!since||o.ts>=since));
- $('#hand-sum').innerHTML=`Current person: <b>${esc(S.meta.counter||'—')}</b>${CL()?' at <b>'+esc(CL())+'</b>':''}<br>This shift: <b>${mine.length}</b> vehicles verified (${mine.filter(s=>s.dmg).length} damaged), <b>${od.length}</b> odometer readings.`;
- $('#hand-to').value='';$('#hand-notes').value='';
- $('#hand-hist').innerHTML=(S.meta.handovers||[]).length?'<b>Previous handovers</b>'+S.meta.handovers.slice().reverse().map(h=>`<div class="muted">${when(h.ts)} · ${esc(h.from)} → <b>${esc(h.to)}</b> · ${esc(h.loc||'All')} · ${h.verified} verified${h.notes?' · '+esc(h.notes):''}</div>`).join(''):'';
- $('#handModal').classList.add('show');setTimeout(()=>$('#hand-to').focus(),50)}
-async function confirmHandover(){const to=$('#hand-to').value.trim();if(!to){toast('Enter the name of the next person',true);return}const since=S.meta.shiftStart||'';
- const h={ts:new Date().toISOString(),from:S.meta.counter||'—',to,loc:CL(),verified:S.scans.filter(s=>s.by===S.meta.counter&&(!since||s.ts>=since)).length,odo:S.odos.filter(o=>o.by===S.meta.counter&&(!since||o.ts>=since)).length,notes:$('#hand-notes').value.trim(),device:S.meta.device};
- S.meta.handovers=[...(S.meta.handovers||[]),h];S.meta.counter=to;S.meta.shiftStart=h.ts;await saveMeta();$('#handModal').classList.remove('show');renderAll();toast(`🤝 Handed over to ${to}`)}
+ $('#find-res').innerHTML=(words.length||n<=100?'':`<div class="muted">Type to search ${fmt(n)} vehicles.</div>`)+L.map(v=>`<div class="e"><div class="t"><b>${mk(v.vin)}</b> ${lastScan(v.vin)?'<span class="chip st-ok">verified</span>':''}<br><small>${mk(v.model)} · ${mk(v.variant)} · ${mk(v.colour)} · ${mk(v.loc)}${v.customer?' · '+mk(v.customer):''}</small></div><button class="b sm nf" data-pick="${esc(v.vin)}">✔ Count</button></div>`).join('')+(n>100?`<div class="muted">Showing 100 of ${fmt(n)}. Add more words.</div>`:'')+(words.length&&!n?'<div class="muted">No vehicle found.</div>':'');
+ $('#find-res').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{$('#findModal').classList.remove('show');const v=b.dataset.pick;countVehicle(v,{method:'Find'})})}
 function renderResume(){const el=$('#d-resume');const d=S.meta.draft;const last=S.scans.find(s=>!CL()||s.site===CL());
  if(!S.vehicles.size||(!d&&!last)){el.style.display='none';return}el.style.display='';
- el.innerHTML=`<h2>▶ Resume verification</h2>${d?`<div>Unsaved vehicle: <b>${esc(d.vin)}</b></div>`:''}${last?`<div class="muted">Last verified: ${esc(last.vin)} at ${when(last.ts)} by ${esc(last.by)}</div>`:''}<div class="row mt"><button class="b ok nf" id="d-res">▶ Continue scanning</button></div>`;
+ el.innerHTML=`<h2>▶ Resume verification</h2>${d?`<div>Unsaved vehicle: <b>${esc(d.vin)}</b></div>`:''}${last?`<div class="muted">Last counted: ${esc(last.vin)} at ${when(last.ts)}</div>`:''}<div class="row mt"><button class="b ok nf" id="d-res">▶ Continue scanning</button></div>`;
  $('#d-res').onclick=()=>{show('scan');if(d&&!$('#c-card').innerHTML)pickVehicle(d.vin,d.ctx||{})}}
 /* ---------- bind ---------- */
 function bindAll(){$$('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));$$('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
  $('#s-file').onchange=onStockFile;$('#s-search').oninput=renderStock;
  $('#s-sheet').onchange=e=>fillPick(e.target.value);$('#s-apply').onclick=()=>applyImport($('#s-sheet').value,+$('#s-vincol').value,+$('#s-loccol').value);
- bindPicker('c',(vin,ctx)=>pickVehicle(vin,ctx));$('#c-find').onclick=()=>openFind('c');$('#o-find').onclick=()=>openFind('o');$('#findClose').onclick=()=>$('#findModal').classList.remove('show');$('#find-q').oninput=renderFind;
+ bindPicker('c',(vin,ctx)=>countVehicle(vin,ctx));$('#c-find').onclick=()=>openFind('c');$('#findClose').onclick=()=>$('#findModal').classList.remove('show');$('#find-q').oninput=renderFind;
  $$('#find-sc [data-sc]').forEach(b=>b.onclick=()=>{findScope=b.dataset.sc;$$('#find-sc [data-sc]').forEach(x=>x.classList.toggle('on',x===b));renderFind()});
- $('#d-hand').onclick=openHandover;$('#handClose').onclick=()=>$('#handModal').classList.remove('show');$('#hand-ok').onclick=confirmHandover;bindPicker('o',(vin,ctx)=>pickOdo(vin,ctx));
+ 
  $('#c-pendbtn').onclick=()=>{const w=$('#c-pendw');const o=w.style.display==='none';w.style.display=o?'':'none';$('#c-pendbtn').textContent=o?'Hide list':'Show list';renderPending()};$('#c-pq').oninput=renderPending;
  $('#r-filter').onchange=renderReport;$('#r-search').oninput=renderReport;$('#r-xlsx').onclick=exportXlsx;$('#d-xlsx').onclick=exportXlsx;$('#r-print').onclick=printReport;
- const sm=async()=>{const m=S.meta;m.session=$('#m-session').value;m.counter=$('#m-counter').value.trim();m.device=$('#m-device').value.trim()||m.device;m.chPhotoReq=$('#m-chph').checked;m.dmgPhotoReq=$('#m-dmgph').checked;m.odoPhotoReq=$('#m-odoph').checked;m.beep=$('#m-beep').checked;m.hiKm=+$('#m-hikm').value||0;await saveMeta();renderHeader()};
+ const sm=async()=>{const m=S.meta;m.session=$('#m-session').value;m.device=$('#m-device').value.trim()||m.device;m.dmgPhotoReq=$('#m-dmgph').checked;m.beep=$('#m-beep').checked;await saveMeta();renderHeader()};
  $$('#v-settings input:not([type=file])').forEach(i=>i.onchange=sm);
  $('#b-export').onclick=exportBackup;$('#b-merge').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importBackup(f,false)};$('#b-replace').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importBackup(f,true)};
- $('#b-clearscans').onclick=async()=>{if(!confirm('Delete all verifications and odometer readings on this device? The stock sheet stays.'))return;for(const s of ['scans','odos','photos'])await DB.clear(s);await loadState();renderAll();toast('Cleared')};
+ $('#b-clearscans').onclick=async()=>{if(!confirm('Delete all counts on this device? The stock sheet stays.'))return;for(const s of ['scans','odos','photos'])await DB.clear(s);await loadState();renderAll();toast('Cleared')};
  $('#b-clearall').onclick=async()=>{if(!confirm('Delete EVERYTHING on this device (stock sheet, verifications, photos)?'))return;for(const s of ['vehicles','scans','odos','photos','meta'])await DB.clear(s);await loadState();renderAll();show('stock');toast('All data deleted')};
  $('#camClose').onclick=closeCam;$('#imgClose').onclick=()=>$('#imgModal').classList.remove('show');$('#detClose').onclick=()=>$('#detModal').classList.remove('show')}
 
 (async function init(){try{await DB.open();await loadState();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});bindAll();renderHeader();show(S.vehicles.size?'scan':'stock');
- const d=S.meta.draft;if(d&&d.vin&&S.meta.counter){pickVehicle(d.vin,d.ctx||{})}}catch(e){console.error(e);document.body.insertAdjacentHTML('afterbegin',`<div class="note red">Could not start: ${esc(e.message)}</div>`)}
+ const d=S.meta.draft;if(d&&d.vin){pickVehicle(d.vin,d.ctx||{})}}catch(e){console.error(e);document.body.insertAdjacentHTML('afterbegin',`<div class="note red">Could not start: ${esc(e.message)}</div>`)}
  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('#b-offline').textContent='✅ Ready offline: scanner and chassis-number reader are saved on this device.'}).catch(()=>{})}})();
 </script>
 </body>
