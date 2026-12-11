@@ -217,6 +217,7 @@ details summary{cursor:pointer;color:var(--pri);font-weight:600}
   </div>
   <div class="card">
     <h2>Rules</h2>
+    <label class="sw"><input type="checkbox" id="m-autocam"><div>Start camera automatically on Scan Vehicle<small>Auto-scans QR codes and counts each car. Tap 📸 Capture manually when a QR is not picked up.</small></div></label>
     <label class="sw"><input type="checkbox" id="m-dmgph"><div>Photo required for damage</div></label>
     <label class="sw"><input type="checkbox" id="m-beep"><div>Beep and vibrate on scan</div></label>
   </div>
@@ -250,9 +251,9 @@ details summary{cursor:pointer;color:var(--pri);font-weight:600}
 </main>
 
 <div class="modal" id="camModal"><div class="in">
-  <div class="row" style="margin-bottom:8px"><b style="flex:1">Point the camera at the QR code</b><button class="b warn nf" id="camTorch" style="display:none">🔦 Flashlight</button><button class="b sec nf" id="camClose">Close</button></div>
+  <div class="row" style="margin-bottom:8px"><b style="flex:1">🔄 Auto-scanning – point at the QR code</b><button class="b warn nf" id="camTorch" style="display:none">🔦 Flashlight</button><button class="b sec nf" id="camClose">Close</button></div>
   <div id="reader"></div>
-  <button class="b ok mt" id="camShot" style="width:100%;font-size:17px;padding:13px">📸 Capture &amp; read (QR or chassis number)</button>
+  <button class="b ok mt" id="camShot" style="width:100%;font-size:17px;padding:13px">📸 Capture manually (QR or chassis number)</button>
   <div class="muted mt" id="camMsg"></div>
 </div></div>
 <div class="modal" id="imgModal"><div class="in" style="max-width:900px"><div class="row" style="margin-bottom:8px"><b style="flex:1" id="imgCap">Photo</b><button class="b sec nf" id="imgClose">Close</button></div><img id="bigImg" alt=""></div></div>
@@ -293,7 +294,7 @@ const DB={db:null,
  all(s){return DB.rq(DB.st(s,'readonly').getAll())},get(s,k){return DB.rq(DB.st(s,'readonly').get(k))},
  put(s,v){return DB.rq(DB.st(s,'readwrite').put(v))},del(s,k){return DB.rq(DB.st(s,'readwrite').delete(k))},clear(s){return DB.rq(DB.st(s,'readwrite').clear())},
  putMany(s,arr){return new Promise((res,rej)=>{const t=DB.db.transaction(s,'readwrite'),o=t.objectStore(s);arr.forEach(v=>o.put(v));t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}};
-const DEF_META={k:'meta',session:'Vehicle PV '+new Date().toLocaleDateString('en-IN'),counter:'',device:'',loc:'',chPhotoReq:true,dmgPhotoReq:true,odoPhotoReq:true,beep:true,hiKm:50,refs:{},handovers:[],shiftStart:'',customLocs:[],lastBay:'',stockFile:'',stockLoaded:'',sheetName:'',vinCol:'',locCol:'',draft:null};
+const DEF_META={k:'meta',session:'Vehicle PV '+new Date().toLocaleDateString('en-IN'),counter:'',device:'',loc:'',chPhotoReq:true,dmgPhotoReq:true,autoCam:true,odoPhotoReq:true,beep:true,hiKm:50,refs:{},handovers:[],shiftStart:'',customLocs:[],lastBay:'',stockFile:'',stockLoaded:'',sheetName:'',vinCol:'',locCol:'',draft:null};
 const S={vehicles:new Map(),scans:[],odos:[],meta:{...DEF_META}};
 async function loadState(){const [v,s,o,m]=await Promise.all([DB.all('vehicles'),DB.all('scans'),DB.all('odos'),DB.get('meta','meta')]);
  S.vehicles=new Map(v.map(x=>[x.vin,x]));S.scans=s.sort((a,b)=>b.ts.localeCompare(a.ts));S.odos=o.sort((a,b)=>b.ts.localeCompare(a.ts));S.meta={...DEF_META,...(m||{})};
@@ -415,7 +416,7 @@ function renderReport(){const R=rows(),c=counts(R);
  lim.map(r=>`<tr class="clk" data-v="${esc(r.vin)}"><td><b>${esc(r.vin)}</b>${r.ref?`<br><small class="muted">on sheet: ${esc(r.ref)}</small>`:''}</td><td>${esc(r.v.model)}</td><td>${esc(r.v.colour)}</td><td>${esc(r.v.loc)}</td><td${r.mis?' style="color:var(--warn);font-weight:700"':''}>${esc(r.s?r.s.site:'')}${r.s&&r.s.bay?' · '+esc(r.s.bay):''}${r.mis?' ⚠':''}</td><td><span class="chip ${STC[r.status]}">${r.status}</span></td><td>${r.s&&r.s.dmg?esc((r.s.parts||[]).join(', ')+(r.s.dmgRem?' – '+r.s.dmgRem:'')):''}</td><td>${r.s?esc(r.s.method):''}</td><td>${r.s?when(r.s.ts):''}</td></tr>`).join('');
  $('#r-table').querySelectorAll('[data-v]').forEach(t=>t.onclick=()=>openDetails(t.dataset.v));
  $('#r-more').textContent=`${fmt(F.length)} rows`+(F.length>400?' (showing 400 – export Excel for all)':'')}
-function renderSettings(){const m=S.meta;$('#m-session').value=m.session;$('#m-device').value=m.device;$('#m-dmgph').checked=m.dmgPhotoReq;$('#m-beep').checked=m.beep;
+function renderSettings(){const m=S.meta;$('#m-session').value=m.session;$('#m-device').value=m.device;$('#m-dmgph').checked=m.dmgPhotoReq;$('#m-autocam').checked=m.autoCam!==false;$('#m-beep').checked=m.beep;
  if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>$('#b-storage').textContent=`Storage used: ${(e.usage/1048576).toFixed(1)} MB of ${(e.quota/1048576).toFixed(0)} MB available.`)}
 function renderAll(){renderHeader();if(curTab)show(curTab)}
 
@@ -424,13 +425,17 @@ let qr=null,torchOn=false;
 let camTip=null;
 let camLast='',camAt=0;
 async function openCam(cb,onShot,cont){camLast='';$('#camMsg').className='muted mt';$('#camModal').classList.add('show');$('#camMsg').textContent='Starting camera…';
- $('#camShot').onclick=async()=>{const d=grabFrame();if(!d){toast('Camera not ready yet',true);return}await closeCam();const b=await (await fetch(d)).blob();onShot&&onShot(new File([b],'camera.jpg',{type:'image/jpeg'}))};
+ $('#camShot').onclick=async()=>{const d=grabFrame();if(!d){toast('Camera not ready yet',true);return}const f=new File([await (await fetch(d)).blob()],'camera.jpg',{type:'image/jpeg'});
+  if(cont){clearTimeout(camTip);camNote('📸 Reading the captured picture…',false);let t=null;try{t=await scanQrImage(f)}catch(e){}
+   if(t&&resolveText(t)){camLast=t;camAt=Date.now();cb(t,d);return}
+   camNote('No QR in the picture – reading the chassis number…',false)}
+  await closeCam();onShot&&onShot(f)};
  try{qr=new Html5Qrcode('reader',{verbose:false,formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE,Html5QrcodeSupportedFormats.DATA_MATRIX,Html5QrcodeSupportedFormats.CODE_128,Html5QrcodeSupportedFormats.CODE_39],experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
   const cfg={fps:12,qrbox:(w,h)=>{const s=Math.max(120,Math.floor(Math.min(w,h)*0.75));return {width:s,height:s}}};const ok=txt=>{const snap=grabFrame();if(cont){const n=Date.now();if(txt===camLast&&n-camAt<6000)return;camLast=txt;camAt=n;clearTimeout(camTip);cb(txt,snap);return}closeCam();cb(txt,snap)};
   try{await qr.start({facingMode:'environment'},{...cfg,videoConstraints:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:'continuous'}]}},ok,()=>{})}
   catch(e1){try{if(qr.isScanning)await qr.stop()}catch(e){}await qr.start({facingMode:'environment'},cfg,ok,()=>{})}
   const v=$('#reader video');$('#camMsg').textContent='Hold the QR code inside the box (camera '+(v&&v.videoWidth?v.videoWidth+'×'+v.videoHeight:'')+'). '+(cont?'Each car is counted the moment its QR is read – just move to the next car. Tap Close when done.':'A snapshot is saved automatically.');setupTorch();
-  clearTimeout(camTip);camTip=setTimeout(()=>{if(qr&&!camLast)$('#camMsg').innerHTML='<b>Not reading?</b> Hold the QR closer and steady, use the flashlight, or tap <b>📸 Capture &amp; read</b>. For a chassis plate without QR, fill the frame with the number and tap Capture &amp; read.'},8000)}
+  clearTimeout(camTip);camTip=setTimeout(()=>{if(qr&&!camLast)$('#camMsg').innerHTML='<b>Not reading?</b> Hold the QR closer and steady, use the flashlight, or tap <b>📸 Capture manually</b>. For a chassis plate without QR, fill the frame with the number and tap Capture manually.'},8000)}
  catch(e){$('#camMsg').innerHTML='Live camera is not available here ('+esc(e&&e.message||e)+').<br>Close this and use <b>Photo of QR / chassis no.</b> instead.'}}
 function grabFrame(){try{const v=$('#reader video');if(!v||!v.videoWidth)return null;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);return c.toDataURL('image/jpeg',.85)}catch(e){return null}}
 function setupTorch(){const b=$('#camTorch');b.style.display='none';torchOn=false;if(!qr)return;let apply=null;
@@ -606,6 +611,7 @@ async function saveVerification(){if(!cur)return;const vin=cur.vin,dmg=$('#c-dmg
  renderScope();renderPending();renderScanList();renderHeader();if(finePointer)$('#c-scan').focus()}
 
 /* ---------- scan = count ---------- */
+function autoCam(){if(S.meta.autoCam===false||!S.vehicles.size||curTab!=='scan'||$('#camModal').classList.contains('show'))return;$('#c-cam').click()}
 function countedNow(){return S.scans.filter(s=>!CL()||s.site===CL()).length}
 async function delScan(s){await DB.del('scans',s.id);for(const p of [s.chPhoto,...(s.dmgPhotos||[])])if(p)await DB.del('photos',p);S.scans=S.scans.filter(x=>x.id!==s.id)}
 async function countVehicle(vin,ctx={},quiet=false){vin=up(vin);if(vin.length!==17||!isVin(vin)){beep(false);toast('Chassis / VIN must be exactly 17 characters ('+vin.length+' read). Not counted.',true);return {dup:true,rec:null,bad:true}}const prev=lastScan(vin);
@@ -675,9 +681,9 @@ function renderFind(){const q=up($('#find-q').value).trim();const words=q.split(
 function renderResume(){const el=$('#d-resume');const d=S.meta.draft;const last=S.scans.find(s=>!CL()||s.site===CL());
  if(!S.vehicles.size||(!d&&!last)){el.style.display='none';return}el.style.display='';
  el.innerHTML=`<h2>▶ Resume verification</h2>${d?`<div>Unsaved vehicle: <b>${esc(d.vin)}</b></div>`:''}${last?`<div class="muted">Last counted: ${esc(last.vin)} at ${when(last.ts)}</div>`:''}<div class="row mt"><button class="b ok nf" id="d-res">▶ Continue scanning</button></div>`;
- $('#d-res').onclick=()=>{show('scan');if(d&&!$('#c-card').innerHTML)pickVehicle(d.vin,d.ctx||{})}}
+ $('#d-res').onclick=()=>{show('scan');if(!d)autoCam();if(d&&!$('#c-card').innerHTML)pickVehicle(d.vin,d.ctx||{})}}
 /* ---------- bind ---------- */
-function bindAll(){$$('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));$$('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+function bindAll(){$$('nav button').forEach(b=>b.onclick=()=>{show(b.dataset.t);if(b.dataset.t==='scan')autoCam()});$$('[data-go]').forEach(b=>b.onclick=()=>{show(b.dataset.go);if(b.dataset.go==='scan')autoCam()});
  $('#s-file').onchange=onStockFile;$('#s-search').oninput=renderStock;
  $('#s-sheet').onchange=e=>fillPick(e.target.value);$('#s-apply').onclick=()=>applyImport($('#s-sheet').value,+$('#s-vincol').value,+$('#s-loccol').value);
  bindPicker('c',(vin,ctx)=>countVehicle(vin,ctx));$('#c-find').onclick=()=>openFind('c');$('#findClose').onclick=()=>$('#findModal').classList.remove('show');$('#find-q').oninput=renderFind;
@@ -685,14 +691,14 @@ function bindAll(){$$('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
  
  $('#c-pendbtn').onclick=()=>{const w=$('#c-pendw');const o=w.style.display==='none';w.style.display=o?'':'none';$('#c-pendbtn').textContent=o?'Hide list':'Show list';renderPending()};$('#c-pq').oninput=renderPending;
  $('#r-filter').onchange=renderReport;$('#r-search').oninput=renderReport;$('#r-xlsx').onclick=exportXlsx;$('#d-xlsx').onclick=exportXlsx;$('#r-print').onclick=printReport;
- const sm=async()=>{const m=S.meta;m.session=$('#m-session').value;m.device=$('#m-device').value.trim()||m.device;m.dmgPhotoReq=$('#m-dmgph').checked;m.beep=$('#m-beep').checked;await saveMeta();renderHeader()};
+ const sm=async()=>{const m=S.meta;m.session=$('#m-session').value;m.device=$('#m-device').value.trim()||m.device;m.dmgPhotoReq=$('#m-dmgph').checked;m.autoCam=$('#m-autocam').checked;m.beep=$('#m-beep').checked;await saveMeta();renderHeader()};
  $$('#v-settings input:not([type=file])').forEach(i=>i.onchange=sm);
  $('#b-export').onclick=exportBackup;$('#b-merge').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importBackup(f,false)};$('#b-replace').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importBackup(f,true)};
  $('#b-clearscans').onclick=async()=>{if(!confirm('Delete all counts on this device? The stock sheet stays.'))return;for(const s of ['scans','odos','photos'])await DB.clear(s);await loadState();renderAll();toast('Cleared')};
  $('#b-clearall').onclick=async()=>{if(!confirm('Delete EVERYTHING on this device (stock sheet, verifications, photos)?'))return;for(const s of ['vehicles','scans','odos','photos','meta'])await DB.clear(s);await loadState();renderAll();show('stock');toast('All data deleted')};
  $('#camClose').onclick=closeCam;$('#imgClose').onclick=()=>$('#imgModal').classList.remove('show');$('#detClose').onclick=()=>$('#detModal').classList.remove('show')}
 
-(async function init(){try{await DB.open();await loadState();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});bindAll();renderHeader();show(S.vehicles.size?'scan':'stock');
+(async function init(){try{await DB.open();await loadState();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});bindAll();renderHeader();show(S.vehicles.size?'scan':'stock');if(S.vehicles.size&&!S.meta.draft)autoCam();
  const d=S.meta.draft;if(d&&d.vin){pickVehicle(d.vin,d.ctx||{})}}catch(e){console.error(e);document.body.insertAdjacentHTML('afterbegin',`<div class="note red">Could not start: ${esc(e.message)}</div>`)}
  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('#b-offline').textContent='✅ Ready offline: scanner and chassis-number reader are saved on this device.'}).catch(()=>{})}})();
 </script>
