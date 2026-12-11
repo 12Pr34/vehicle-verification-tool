@@ -277,6 +277,7 @@ details summary{cursor:pointer;color:var(--pri);font-weight:600}
 <div class="modal" id="camModal"><div class="in">
   <div class="row" style="margin-bottom:8px"><b style="flex:1">Point the camera at the QR code</b><button class="b warn nf" id="camTorch" style="display:none">🔦 Flashlight</button><button class="b sec nf" id="camClose">Close</button></div>
   <div id="reader"></div>
+  <button class="b ok mt" id="camShot" style="width:100%;font-size:17px;padding:13px">📸 Capture &amp; read (QR or chassis number)</button>
   <div class="muted mt" id="camMsg"></div>
 </div></div>
 <div class="modal" id="imgModal"><div class="in" style="max-width:900px"><div class="row" style="margin-bottom:8px"><b style="flex:1" id="imgCap">Photo</b><button class="b sec nf" id="imgClose">Close</button></div><img id="bigImg" alt=""></div></div>
@@ -454,10 +455,15 @@ function renderAll(){renderHeader();if(curTab)show(curTab)}
 
 /* ---------- camera / QR ---------- */
 let qr=null,torchOn=false;
-async function openCam(cb){$('#camModal').classList.add('show');$('#camMsg').textContent='Starting camera…';
+let camTip=null;
+async function openCam(cb,onShot){$('#camModal').classList.add('show');$('#camMsg').textContent='Starting camera…';
+ $('#camShot').onclick=async()=>{const d=grabFrame();if(!d){toast('Camera not ready yet',true);return}await closeCam();const b=await (await fetch(d)).blob();onShot&&onShot(new File([b],'camera.jpg',{type:'image/jpeg'}))};
  try{qr=new Html5Qrcode('reader',{verbose:false,formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE,Html5QrcodeSupportedFormats.DATA_MATRIX,Html5QrcodeSupportedFormats.CODE_128,Html5QrcodeSupportedFormats.CODE_39],experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
-  await qr.start({facingMode:'environment'},{fps:12,qrbox:(w,h)=>{const s=Math.max(120,Math.floor(Math.min(w,h)*0.75));return {width:s,height:s}}},txt=>{const snap=grabFrame();closeCam();cb(txt,snap)},()=>{});
-  $('#camMsg').textContent='Hold the QR code inside the box. A snapshot is saved automatically.';setupTorch()}
+  const cfg={fps:12,qrbox:(w,h)=>{const s=Math.max(120,Math.floor(Math.min(w,h)*0.75));return {width:s,height:s}}};const ok=txt=>{const snap=grabFrame();closeCam();cb(txt,snap)};
+  try{await qr.start({facingMode:'environment'},{...cfg,videoConstraints:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:'continuous'}]}},ok,()=>{})}
+  catch(e1){try{if(qr.isScanning)await qr.stop()}catch(e){}await qr.start({facingMode:'environment'},cfg,ok,()=>{})}
+  const v=$('#reader video');$('#camMsg').textContent='Hold the QR code inside the box (camera '+(v&&v.videoWidth?v.videoWidth+'×'+v.videoHeight:'')+'). A snapshot is saved automatically.';setupTorch();
+  clearTimeout(camTip);camTip=setTimeout(()=>{if(qr)$('#camMsg').innerHTML='<b>Not reading?</b> Hold the QR closer and steady, use the flashlight, or tap <b>📸 Capture &amp; read</b>. For a chassis plate without QR, fill the frame with the number and tap Capture &amp; read.'},8000)}
  catch(e){$('#camMsg').innerHTML='Live camera is not available here ('+esc(e&&e.message||e)+').<br>Close this and use <b>Photo of QR / chassis no.</b> instead.'}}
 function grabFrame(){try{const v=$('#reader video');if(!v||!v.videoWidth)return null;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);return c.toDataURL('image/jpeg',.85)}catch(e){return null}}
 function setupTorch(){const b=$('#camTorch');b.style.display='none';torchOn=false;if(!qr)return;let apply=null;
@@ -465,7 +471,7 @@ function setupTorch(){const b=$('#camTorch');b.style.display='none';torchOn=fals
  if(!apply){try{const c=qr.getRunningTrackCapabilities();if(c&&c.torch)apply=on=>qr.applyVideoConstraints({advanced:[{torch:on}]})}catch(e){}}
  if(!apply)return;const label=()=>{b.textContent=torchOn?'🔦 Flashlight ON':'🔦 Flashlight';b.className=torchOn?'b nf':'b warn nf'};
  b.style.display='';label();b.onclick=async()=>{torchOn=!torchOn;try{await apply(torchOn)}catch(e){torchOn=!torchOn;toast('Flashlight could not be switched',true)}label()}}
-async function closeCam(){$('#camModal').classList.remove('show');const q=qr;qr=null;if(q){try{if(q.isScanning)await q.stop();q.clear()}catch(e){}}}
+async function closeCam(){clearTimeout(camTip);$('#camModal').classList.remove('show');const q=qr;qr=null;if(q){try{if(q.isScanning)await q.stop();q.clear()}catch(e){}}}
 async function scanOnce(file){const h=new Html5Qrcode('qrfile',{verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});try{return await h.scanFile(file,false)}finally{try{h.clear()}catch(e){}}}
 function loadImg(src){return new Promise((res,rej)=>{const u=typeof src==='string'?src:URL.createObjectURL(src),i=new Image();i.onload=()=>{res(i);if(typeof src!=='string')setTimeout(()=>URL.revokeObjectURL(u),1000)};i.onerror=rej;i.src=u})}
 async function canvasFile(img,{scale=1,rot=0,filter='',crop=null}={}){const W=img.naturalWidth,H=img.naturalHeight;const sx=crop?crop[0]*W:0,sy=crop?crop[1]*H:0,sw=crop?crop[2]*W:W,sh=crop?crop[3]*H:H;
@@ -552,8 +558,9 @@ function bindPicker(p,onPick){const inp=$('#'+p+'-scan'),sug=$('#'+p+'-sug');
   sug.querySelectorAll('[data-v]').forEach(d=>d.onclick=()=>done(d.dataset.v,ctx||{method:'Typed'}))};
  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();resolve(inp.value)}});
  inp.addEventListener('input',()=>{const v=inp.value.trim();if(up(v).replace(/[^A-Z0-9]/g,'').length<3){sug.innerHTML='';return}showSug(v,searchVeh(v))});
- $('#'+p+'-cam').onclick=()=>openCam((t,snap)=>{inp.value='';resolve(t,{method:'QR live',snap,raw:t})});
- $('#'+p+'-photo').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ $('#'+p+'-cam').onclick=()=>openCam((t,snap)=>{inp.value='';resolve(t,{method:'QR live',snap,raw:t})},f=>readPhoto(f));
+ $('#'+p+'-photo').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)readPhoto(f)};
+ const readPhoto=async f=>{sug.scrollIntoView({block:'center'});
   const orig=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
   sug.innerHTML='<div style="cursor:default">🔍 Looking for a QR code…</div>';
   try{const t=await scanQrImage(f);const r=resolveText(t);if(r){resolve(t,{method:'QR photo',snap:orig,raw:t});return}}catch(err){}
